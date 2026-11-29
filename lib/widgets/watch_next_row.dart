@@ -43,6 +43,11 @@ const double _kWatchNextItemWidth = 320;
 const double _kWatchNextItemHeight = 180;
 const double _kWatchNextItemSpacing = 24;
 const double _kWatchNextRowVerticalPadding = 16;
+const double _kWatchNextCleanRowHeight =
+    _kWatchNextItemHeight + 2 * _kWatchNextRowVerticalPadding;
+const double _kWatchNextCleanBottomSpacing = 12;
+const double kWatchNextCleanSectionHeight =
+    _kWatchNextCleanRowHeight + _kWatchNextCleanBottomSpacing;
 const double _kWatchNextHorizontalPadding =
     kLauncherSectionHorizontalPadding + kAppCardHorizontalPadding;
 
@@ -112,7 +117,7 @@ class WatchNextRow extends StatelessWidget {
                 handleUpNavigationToSettings: isAboveDock,
                 onItemFocused: onItemFocused,
               ),
-            SizedBox(height: isBigPicture ? 16 : 12),
+            SizedBox(height: isBigPicture ? 16 : _kWatchNextCleanBottomSpacing),
           ],
         );
       },
@@ -320,7 +325,7 @@ class _WatchNextCleanRowState extends State<_WatchNextCleanRow> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: _kWatchNextItemHeight + 2 * _kWatchNextRowVerticalPadding,
+      height: _kWatchNextCleanRowHeight,
       child: ListView.builder(
         controller: _scrollController,
         scrollDirection: Axis.horizontal,
