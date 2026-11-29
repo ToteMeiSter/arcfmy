@@ -24,6 +24,7 @@ import 'package:flauncher/flauncher.dart';
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flauncher/gradients.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:flauncher/models/watch_next_item.dart';
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/launcher_state.dart';
 import 'package:flauncher/providers/network_service.dart';
@@ -46,6 +47,7 @@ import 'package:provider/provider.dart';
 import 'helpers.dart';
 import 'mocks.dart';
 import 'mocks.mocks.dart';
+import 'widgets/watch_next_hero_test.dart' show TestWatchNextService;
 
 
 void main() {
@@ -78,7 +80,25 @@ void main() {
       ]),
     ]);
 
-    await _pumpWidgetWith(tester, appsService);
+    final settings = mkSettingsService();
+    when(settings.showWatchNextSection).thenReturn(true);
+    when(appsService.getApplication(any)).thenReturn(null);
+    final watchNext = TestWatchNextService()
+      ..testItems = [WatchNextItem(id: 1, title: 'Continue watching')];
+    await _pumpWidgetWithProviders(
+      tester,
+      mkWallpaperService(),
+      appsService,
+      settings,
+      watchNext,
+    );
+    await tester.pumpAndSettle();
+    final viewport = tester.getRect(find.byType(CustomScrollView));
+    final title = tester.getRect(find.text("Applications"));
+    final app = tester.getRect(findAppCard("me.efesser.flauncher.2"));
+    expect((viewport.bottom - title.top) / title.height, closeTo(0.6, 0.05));
+    expect(app.top, greaterThanOrEqualTo(viewport.bottom));
+
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
     await tester.pumpAndSettle();
 
