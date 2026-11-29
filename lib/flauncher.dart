@@ -55,6 +55,8 @@ const _kDockOuterPadding = EdgeInsets.only(
   bottom: 16,
 );
 
+const double _dockBlurSigma = 2;
+
 class FLauncher extends StatefulWidget {
   const FLauncher({super.key});
 
@@ -733,10 +735,10 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(vertical: 5),
         decoration: BoxDecoration(
           color: darkBackground
-              ? Colors.black.withValues(alpha: 0.35)
+              ? Colors.black.withValues(alpha: 0.11)
               : (isBigPicture
-                    ? Colors.white.withValues(alpha: 0.16)
-                    : Colors.white.withValues(alpha: 0.1)),
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : Colors.white.withValues(alpha: 0.06)),
           borderRadius: borderRadius,
         ),
         child: CategoryCleanRow(
@@ -774,7 +776,7 @@ class _FLauncherState extends State<FLauncher> with WidgetsBindingObserver {
                   builder: (_, child) {
                     final dockBlur = _heroBackdropBaker.textures?.dockBlur;
                     return CachedBlurBackdrop(
-                      sigma: 5,
+                      sigma: _dockBlurSigma,
                       prebakedBlur: dockBlur,
                       child: child!,
                     );
@@ -1071,7 +1073,7 @@ class _HeroBackdropBaker extends ChangeNotifier {
         );
         heroPicture.dispose();
 
-        // 2. Dock blur snapshot (960x540, sigma 5)
+        // 2. Dock blur snapshot (960x540)
         final double targetWidth = min(size.width * dpr, 960.0);
         final double targetHeight = min(size.height * dpr, 540.0);
         final pxWidth = targetWidth.round();
@@ -1088,8 +1090,8 @@ class _HeroBackdropBaker extends ChangeNotifier {
         final dockCanvas = Canvas(dockRecorder);
         final dockPaint = Paint()
           ..imageFilter = ui.ImageFilter.blur(
-            sigmaX: 5.0 * scaleFactor,
-            sigmaY: 5.0 * scaleFactor,
+            sigmaX: _dockBlurSigma * scaleFactor,
+            sigmaY: _dockBlurSigma * scaleFactor,
             tileMode: TileMode.clamp,
           );
         dockCanvas.saveLayer(blurRect, dockPaint);
