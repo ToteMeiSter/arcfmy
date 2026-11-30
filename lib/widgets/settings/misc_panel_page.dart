@@ -57,17 +57,7 @@ class _MiscPanelPageState extends State<MiscPanelPage> {
                   onPressed: () => Navigator.pop(dialogContext, true),
                   child: Text(ru ? 'Восстановить' : 'Restore'),
                 ),
-                FocusableSettingsTile(
-                leading: const Icon(Icons.save_outlined),
-                title: Text(ru ? 'Сохранить резервную копию' : 'Save backup'),
-                onPressed: () => _backup(restore: false),
-              ),
-              FocusableSettingsTile(
-                leading: const Icon(Icons.restore),
-                title: Text(ru ? 'Восстановить резервную копию' : 'Restore backup'),
-                onPressed: () => _backup(restore: true),
-              ),
-            ],
+              ],
             ),
           );
           if (!mounted || confirmed != true) return;
@@ -113,6 +103,16 @@ class _MiscPanelPageState extends State<MiscPanelPage> {
                 onChanged: (value) => settingsService.setAppHighlightAnimationEnabled(value),
                 title: Text(localizations.appCardHighlightAnimation, style: Theme.of(context).textTheme.bodyMedium),
                 secondary: Icon(Icons.filter_center_focus),
+              ),
+              FocusableSettingsTile(
+                leading: const Icon(Icons.save_outlined),
+                title: Text(ru ? 'Сохранить резервную копию' : 'Save backup'),
+                onPressed: () => _backup(restore: false),
+              ),
+              FocusableSettingsTile(
+                leading: const Icon(Icons.restore),
+                title: Text(ru ? 'Восстановить резервную копию' : 'Restore backup'),
+                onPressed: () => _backup(restore: true),
               ),
               RoundedSwitchListTile(
                 value: settingsService.appKeyClickEnabled,
