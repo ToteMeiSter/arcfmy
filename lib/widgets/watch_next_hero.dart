@@ -81,7 +81,7 @@ class WatchNextHero extends StatelessWidget {
         children: [
           _HeroInfo(
             sourceBadge: sourceBadge,
-            title: activeItem.title,
+            title: activeItem.displayTitle,
             description: activeItem.description?.trim(),
             progressPercent: activeItem.progressPercent,
           ),

@@ -488,7 +488,7 @@ class WatchNextService extends ChangeNotifier {
 
     // Program title
     final titleSpan = TextSpan(
-      text: item.title,
+      text: item.displayTitle,
       style: const TextStyle(
         color: Color(0xEEFFFFFF),
         fontSize: 22,

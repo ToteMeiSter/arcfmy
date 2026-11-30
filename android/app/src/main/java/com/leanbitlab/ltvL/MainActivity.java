@@ -1101,6 +1101,8 @@ public class MainActivity extends FlutterActivity {
                 TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME,
                 TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID,
                 TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS,
+                TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE,
+                TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS,
                 preview ? TvContract.PreviewPrograms.COLUMN_WEIGHT
                         : TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS,
                 TvContract.WatchNextPrograms.COLUMN_INTENT_URI,
@@ -1135,6 +1137,8 @@ public class MainActivity extends FlutterActivity {
                             int pkgIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_PACKAGE_NAME);
                             int contentIdIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_INTERNAL_PROVIDER_ID);
                             int durationIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_DURATION_MILLIS);
+                            int episodeIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_EPISODE_TITLE);
+                            int positionIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_LAST_PLAYBACK_POSITION_MILLIS);
                             int lastEngIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_LAST_ENGAGEMENT_TIME_UTC_MILLIS);
                             int intentUriIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_INTENT_URI);
                             int watchTypeIndex = cursor.getColumnIndex(TvContract.WatchNextPrograms.COLUMN_WATCH_NEXT_TYPE);
@@ -1168,7 +1172,11 @@ public class MainActivity extends FlutterActivity {
                             item.put("contentId", (contentIdIndex >= 0 && !cursor.isNull(contentIdIndex))
                                 ? cursor.getString(contentIdIndex) : null);
                             item.put("duration", (durationIndex >= 0 && !cursor.isNull(durationIndex))
-                                ? cursor.getInt(durationIndex) : null);
+                                ? cursor.getLong(durationIndex) : null);
+                            item.put("episodeTitle", (episodeIndex >= 0 && !cursor.isNull(episodeIndex))
+                                ? cursor.getString(episodeIndex) : null);
+                            item.put("playbackPosition", (positionIndex >= 0 && !cursor.isNull(positionIndex))
+                                ? cursor.getLong(positionIndex) : null);
 
                             item.put("intentUri", intentUri);
 
@@ -1182,8 +1190,6 @@ public class MainActivity extends FlutterActivity {
                             if (lastEngIndex >= 0 && !cursor.isNull(lastEngIndex)) {
                                 item.put("lastEngagementDate", cursor.getLong(lastEngIndex));
                             }
-
-                            item.put("progressPercent", 0);
 
                             items.add(item);
                             count++;
