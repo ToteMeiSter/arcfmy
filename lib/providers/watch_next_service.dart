@@ -17,6 +17,8 @@
  */
 
 import 'dart:async';
+import 'dart:collection';
+import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -29,6 +31,8 @@ import 'package:http/http.dart' as http;
 class WatchNextService extends ChangeNotifier {
   final FLauncherChannel _fLauncherChannel;
   final SettingsService? _settingsService;
+
+  final int _recommendationSeed = Random().nextInt(1 << 30);
 
   List<WatchNextItem> _allRawItems = [];
   List<WatchNextItem> _items = [];
@@ -229,11 +233,39 @@ class WatchNextService extends ChangeNotifier {
     }
   }
 
+  Iterable<WatchNextItem> _mixedRecommendations(List<WatchNextItem> items) sync* {
+    final byApp = <String, List<WatchNextItem>>{};
+    for (final item in items) {
+      byApp.putIfAbsent(item.packageName ?? '', () => []).add(item);
+    }
+    final apps = byApp.keys.toList()
+      ..sort((a, b) {
+        final order = Object.hash(_recommendationSeed, a)
+            .compareTo(Object.hash(_recommendationSeed, b));
+        return order == 0 ? a.compareTo(b) : order;
+      });
+    final queues = Queue<Queue<WatchNextItem>>();
+    for (final app in apps) {
+      final cards = byApp[app]!
+        ..sort((a, b) {
+          final order = Object.hash(_recommendationSeed, a.id)
+              .compareTo(Object.hash(_recommendationSeed, b.id));
+          return order == 0 ? a.id.compareTo(b.id) : order;
+        });
+      queues.add(Queue.of(cards));
+    }
+    while (queues.isNotEmpty) {
+      final cards = queues.removeFirst();
+      yield cards.removeFirst();
+      if (cards.isNotEmpty) queues.addLast(cards);
+    }
+  }
+
   void _applyFilterAndNotify() {
     final excluded = _settingsService?.watchNextExcludedPackages ?? const [];
     final hideWithoutImages = _settingsService?.watchNextHideProgramsWithoutImages ?? false;
     final maxItems = _settingsService?.watchNextMaxItems ?? 0;
-    Iterable<WatchNextItem> filtered = _allRawItems.where((item) {
+    final filtered = _allRawItems.where((item) {
       final pkg = item.packageName;
       if (pkg != null && excluded.contains(pkg)) {
         return false;
@@ -242,12 +274,17 @@ class WatchNextService extends ChangeNotifier {
         return false;
       }
       return true;
-    });
+    }).toList();
 
-    if (maxItems > 0) {
-      filtered = filtered.take(maxItems);
-    }
-    _items = filtered.toList();
+    // Android tags PreviewPrograms with negative IDs. The fallback Watch Next
+    // history keeps its original order by last engagement time.
+    final recommendations = filtered.isNotEmpty && filtered.first.id < 0;
+    final ordered = recommendations ? _mixedRecommendations(filtered) : filtered;
+    final limit = maxItems > 0 ? maxItems : (recommendations ? 50 : filtered.length);
+    final activeId = activeHeroItem?.id;
+    _items = ordered.take(limit).toList();
+    final activeIndex = _items.indexWhere((item) => item.id == activeId);
+    if (activeIndex >= 0) _activeHeroIndex = activeIndex;
 
     if (_activeHeroIndex >= _items.length) {
       _activeHeroIndex = 0;

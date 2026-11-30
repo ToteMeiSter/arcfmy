@@ -1254,7 +1254,7 @@ public class MainActivity extends FlutterActivity {
         }
 
         android.util.Log.d("MainActivity", (preview ? "PreviewPrograms" : "WatchNextPrograms") + ": count=" + items.size());
-        return items.subList(0, Math.min(items.size(), limit));
+        return preview ? items : items.subList(0, Math.min(items.size(), limit));
     }
 
     private boolean launchWatchNextItem(String packageName, String contentId, String action) {

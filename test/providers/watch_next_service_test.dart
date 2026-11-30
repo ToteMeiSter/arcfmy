@@ -11,6 +11,32 @@ void main() {
   const poster = 'content://test/primary';
   const thumbnail = 'content://test/thumbnail';
 
+  testWidgets('mixes recommendation sources before applying the limit', (tester) async {
+    final channel = MockFLauncherChannel();
+    final settings = MockSettingsService();
+    when(settings.watchNextMaxItems).thenReturn(3);
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    final records = <Map<dynamic, dynamic>>[
+      for (var id = 1; id <= 5; id++)
+        {'id': -id, 'title': 'A$id', 'packageName': 'app.a'},
+      {'id': -6, 'title': 'B', 'packageName': 'app.b'},
+      {'id': -7, 'title': 'C', 'packageName': 'app.c'},
+    ];
+    when(channel.getWatchNextItems()).thenAnswer((_) async => records);
+    final service = WatchNextService(channel, settingsService: settings);
+    try {
+      await tester.pump();
+      expect(service.items.map((item) => item.packageName).toSet(),
+          {'app.a', 'app.b', 'app.c'});
+      final firstOrder = service.items.map((item) => item.id).toList();
+      when(channel.getWatchNextItems()).thenAnswer((_) async => records.reversed.toList());
+      await service.refreshItems();
+      expect(service.items.map((item) => item.id), firstOrder);
+    } finally {
+      service.dispose();
+    }
+  });
+
   testWidgets('queues provider events and keeps artwork until it is replaced', (tester) async {
     final changes = StreamController<void>();
     final channel = MockFLauncherChannel();
