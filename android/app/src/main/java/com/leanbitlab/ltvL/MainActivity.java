@@ -30,6 +30,8 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Log;
@@ -39,6 +41,7 @@ import android.media.tv.TvInputInfo;
 import android.media.tv.TvInputManager;
 import android.widget.Toast;
 import android.content.ComponentName;
+import android.database.ContentObserver;
 import android.database.Cursor;
 import android.Manifest;
 
@@ -102,6 +105,8 @@ public class MainActivity extends FlutterActivity {
     private static final ExecutorService WATCH_NEXT_ARTWORK = newWatchNextExecutor(2);
 
     private MethodChannel methodChannel;
+    private EventChannel watchNextChanges;
+    private WatchNextChangeHandler watchNextChangeHandler;
 
     private static ExecutorService newWatchNextExecutor(int threads) {
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
@@ -274,6 +279,69 @@ public class MainActivity extends FlutterActivity {
 
         new EventChannel(messenger, NETWORK_EVENT_CHANNEL).setStreamHandler(
                 new NetworkEventStreamHandler(this));
+
+        watchNextChangeHandler = new WatchNextChangeHandler();
+        watchNextChanges = new EventChannel(messenger, "me.efesser.flauncher/event_watch_next");
+        watchNextChanges.setStreamHandler(watchNextChangeHandler);
+
+    }
+
+    @Override
+    public void cleanUpFlutterEngine(@NonNull FlutterEngine flutterEngine) {
+        if (watchNextChanges != null) {
+            watchNextChangeHandler.onCancel(null);
+            watchNextChanges.setStreamHandler(null);
+            watchNextChanges = null;
+            watchNextChangeHandler = null;
+        }
+        super.cleanUpFlutterEngine(flutterEngine);
+    }
+
+    private final class WatchNextChangeHandler implements EventChannel.StreamHandler {
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private ContentObserver observer;
+        private Runnable pending;
+
+        @Override
+        public void onListen(Object arguments, EventChannel.EventSink events) {
+            onCancel(null);
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+
+            observer = new ContentObserver(handler) {
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    if (observer != this) return;
+                    if (pending != null) handler.removeCallbacks(pending);
+                    pending = () -> {
+                        pending = null;
+                        events.success(null);
+                    };
+                    handler.postDelayed(pending, 500);
+                }
+            };
+            register(TvContract.PreviewPrograms.CONTENT_URI);
+            register(TvContract.WatchNextPrograms.CONTENT_URI);
+        }
+
+        private void register(Uri uri) {
+            try {
+                getContentResolver().registerContentObserver(uri, true, observer);
+            } catch (SecurityException error) {
+                android.util.Log.w("MainActivity", "TV provider observer unavailable", error);
+            }
+        }
+
+        @Override
+        public void onCancel(Object arguments) {
+            if (pending != null) {
+                handler.removeCallbacks(pending);
+                pending = null;
+            }
+            if (observer != null) {
+                getContentResolver().unregisterContentObserver(observer);
+                observer = null;
+            }
+        }
     }
 
     private List<Map<String, Serializable>> getApplications() {

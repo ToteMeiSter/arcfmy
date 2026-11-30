@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flauncher/providers/watch_next_service.dart';
@@ -9,6 +10,49 @@ import '../mocks.mocks.dart';
 void main() {
   const poster = 'content://test/primary';
   const thumbnail = 'content://test/thumbnail';
+
+  testWidgets('queues provider events and keeps artwork until it is replaced', (tester) async {
+    final changes = StreamController<void>();
+    final channel = MockFLauncherChannel();
+    final first = Uint8List.fromList([1]);
+    final replacement = Uint8List.fromList([2]);
+    final nextArtwork = Completer<Uint8List>();
+    final firstQuery = Completer<List<Map<dynamic, dynamic>>>();
+    final items = <Map<dynamic, dynamic>>[
+      {'id': 1, 'title': 'Episode', 'posterUri': poster},
+    ];
+    var queries = 0;
+    var reads = 0;
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    when(channel.getWatchNextItems()).thenAnswer((_) {
+      queries++;
+      return queries == 1 ? firstQuery.future : Future.value(items);
+    });
+    when(channel.loadContentUriImage(poster)).thenAnswer((_) {
+      reads++;
+      return reads == 1 ? Future.value(first) : nextArtwork.future;
+    });
+
+    final service = WatchNextService(channel, changes: changes.stream);
+    try {
+      await tester.pump();
+      changes.add(null);
+      await tester.pump();
+      expect(queries, 1);
+      firstQuery.complete(items);
+      await tester.pump();
+      expect(queries, 2);
+      expect(reads, 2);
+      expect(service.getCachedPoster(poster), first);
+
+      nextArtwork.complete(replacement);
+      await tester.pump();
+      expect(service.getCachedPoster(poster), replacement);
+    } finally {
+      service.dispose();
+      unawaited(changes.close());
+    }
+  });
 
   testWidgets('uses a thumbnail while retrying the primary poster', (tester) async {
     final channel = MockFLauncherChannel();
