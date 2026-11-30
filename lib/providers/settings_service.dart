@@ -215,6 +215,8 @@ class SettingsService extends ChangeNotifier {
 
   SettingsService(this._sharedPreferences);
 
+  void applyRestoredPreferences() => notifyListeners();
+
   Future<void> set(String key, bool value) async {
     await _sharedPreferences.setBool(key, value);
     notifyListeners();

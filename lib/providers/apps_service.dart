@@ -368,6 +368,10 @@ class AppsService extends ChangeNotifier {
     }
   }
 
+  Future<void> reloadAfterLayoutRestore() async {
+    await _refreshState();
+  }
+
   /// Returns package names that were in the system but not yet in the database.
   Future<Set<String>> _refreshState({bool shouldNotifyListeners = true}) async {
     Future<List<App>> appsFromDatabaseFuture = _database.getApplications();

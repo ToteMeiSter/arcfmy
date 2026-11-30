@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flauncher/providers/apps_service.dart';
+import 'package:flauncher/providers/layout_backup_service.dart';
 import 'package:flauncher/providers/launcher_state.dart';
 import 'package:flauncher/providers/network_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
@@ -54,6 +55,11 @@ Future<void> main() async {
   runApp(
     MultiProvider(
       providers: [
+        Provider(
+          create: (_) => LayoutBackupService(
+            fLauncherDatabase, preferences: sharedPreferences,
+          ),
+        ),
         ChangeNotifierProvider(
           create: (_) => SettingsService(sharedPreferences),
           lazy: false,
