@@ -287,5 +287,9 @@
     "weatherHourly": "Próximas horas",
     "weatherDaily": "Próximos días",
     "weatherNoData": "Sin datos del clima",
-    "weatherClose": "Cerrar"
+    "weatherClose": "Cerrar",
+    "wallpaperBuiltInGallery": "Galería integrada",
+    "wallpaperCustomFolder": "Carpeta personalizada",
+    "wallpaperFolderPath": "Ruta de la carpeta",
+    "wallpaperFolderUnreadable": "No se puede leer esta carpeta. Comprueba la ruta y los permisos."
 }

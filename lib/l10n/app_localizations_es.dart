@@ -319,6 +319,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get wallpaper => 'Fondo de pantalla';
 
   @override
+  String get wallpaperBuiltInGallery => 'Galería integrada';
+
+  @override
+  String get wallpaperCustomFolder => 'Carpeta personalizada';
+
+  @override
+  String get wallpaperFolderPath => 'Ruta de la carpeta';
+
+  @override
+  String get wallpaperFolderUnreadable => 'No se puede leer esta carpeta. Comprueba la ruta y los permisos.';
+
+  @override
   String get withEllipsisAddTo => 'Añadir a...';
 
   @override

@@ -310,6 +310,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wallpaper => '壁纸';
 
   @override
+  String get wallpaperBuiltInGallery => '内置图库';
+
+  @override
+  String get wallpaperCustomFolder => '自定义文件夹';
+
+  @override
+  String get wallpaperFolderPath => '文件夹路径';
+
+  @override
+  String get wallpaperFolderUnreadable => '无法读取此文件夹。请检查路径和访问权限。';
+
+  @override
   String get withEllipsisAddTo => '添加到...';
 
   @override

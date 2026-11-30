@@ -316,6 +316,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get wallpaper => 'Duvar kağıdı';
 
   @override
+  String get wallpaperBuiltInGallery => 'Yerleşik galeri';
+
+  @override
+  String get wallpaperCustomFolder => 'Özel klasör';
+
+  @override
+  String get wallpaperFolderPath => 'Klasör yolu';
+
+  @override
+  String get wallpaperFolderUnreadable => 'Bu klasör okunamıyor. Yolu ve izinleri kontrol edin.';
+
+  @override
   String get withEllipsisAddTo => 'Şuna ekle...';
 
   @override

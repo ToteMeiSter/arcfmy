@@ -316,6 +316,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get wallpaper => 'Hình nền';
 
   @override
+  String get wallpaperBuiltInGallery => 'Thư viện tích hợp';
+
+  @override
+  String get wallpaperCustomFolder => 'Thư mục riêng';
+
+  @override
+  String get wallpaperFolderPath => 'Đường dẫn thư mục';
+
+  @override
+  String get wallpaperFolderUnreadable => 'Không thể đọc thư mục này. Hãy kiểm tra đường dẫn và quyền truy cập.';
+
+  @override
   String get withEllipsisAddTo => 'Thêm vào...';
 
   @override

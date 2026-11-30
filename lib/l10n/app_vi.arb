@@ -274,5 +274,9 @@
     "weatherHourly": "Những giờ tới",
     "weatherDaily": "Những ngày tới",
     "weatherNoData": "Không có dữ liệu thời tiết",
-    "weatherClose": "Đóng"
+    "weatherClose": "Đóng",
+    "wallpaperBuiltInGallery": "Thư viện tích hợp",
+    "wallpaperCustomFolder": "Thư mục riêng",
+    "wallpaperFolderPath": "Đường dẫn thư mục",
+    "wallpaperFolderUnreadable": "Không thể đọc thư mục này. Hãy kiểm tra đường dẫn và quyền truy cập."
 }
