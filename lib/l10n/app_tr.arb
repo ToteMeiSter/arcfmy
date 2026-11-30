@@ -230,5 +230,9 @@
     "weatherHourly": "Önümüzdeki saatler",
     "weatherDaily": "Önümüzdeki günler",
     "weatherNoData": "Hava durumu verisi yok",
-    "weatherClose": "Kapat"
+    "weatherClose": "Kapat",
+    "wallpaperBuiltInGallery": "Yerleşik galeri",
+    "wallpaperCustomFolder": "Özel klasör",
+    "wallpaperFolderPath": "Klasör yolu",
+    "wallpaperFolderUnreadable": "Bu klasör okunamıyor. Yolu ve izinleri kontrol edin."
 }

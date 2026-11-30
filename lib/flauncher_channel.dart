@@ -38,6 +38,9 @@ class FLauncherChannel {
               },
       );
 
+  static Future<void> openNotificationOverlaySettings({required bool russian}) =>
+      _methodChannel.invokeMethod<void>('openNotificationOverlaySettings', russian);
+
   Future<List<Map<dynamic, dynamic>>> getApplications() async {
     List<Map<dynamic, dynamic>>? applications = await _methodChannel.invokeListMethod("getApplications");
     return applications!;

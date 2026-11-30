@@ -215,6 +215,8 @@ class SettingsService extends ChangeNotifier {
 
   SettingsService(this._sharedPreferences);
 
+  void applyRestoredPreferences() => notifyListeners();
+
   Future<void> set(String key, bool value) async {
     await _sharedPreferences.setBool(key, value);
     notifyListeners();
@@ -426,6 +428,13 @@ class SettingsService extends ChangeNotifier {
       await _sharedPreferences.setBool(_localSlideshowEnabled, false);
     }
     notifyListeners();
+  }
+
+  String get pictureWallpaperDirectory =>
+      _sharedPreferences.getString('picture_wallpaper_directory') ?? '';
+
+  Future<void> setPictureWallpaperDirectory(String path) async {
+    await _sharedPreferences.setString('picture_wallpaper_directory', path);
   }
 
   bool get localSlideshowEnabled =>

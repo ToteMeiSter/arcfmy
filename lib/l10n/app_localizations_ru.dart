@@ -9,438 +9,450 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get aboutFlauncher => 'About Arc Launcher';
+  String get aboutFlauncher => 'Об Arc Launcher';
 
   @override
-  String get addCategory => 'Add category';
+  String get addCategory => 'Добавить категорию';
 
   @override
-  String get addSection => 'Add section';
+  String get addSection => 'Добавить раздел';
 
   @override
-  String get alphabetical => 'Alphabetical';
+  String get alphabetical => 'По алфавиту';
 
   @override
-  String get appCardHighlightAnimation => 'App card highlight animation';
+  String get appCardHighlightAnimation => 'Анимация выделения плиток';
 
   @override
-  String get showFocusBorders => 'Show focus borders';
+  String get showFocusBorders => 'Показывать рамку выделения';
 
   @override
-  String get focusBorderThickness => 'Focus border thickness';
+  String get focusBorderThickness => 'Толщина рамки';
 
   @override
-  String get focusBorderThin => 'Subtle (1.0 dp)';
+  String get focusBorderThin => 'Тонкая (1,0 dp)';
 
   @override
-  String get focusBorderDefault => 'Default (1.5 dp)';
+  String get focusBorderDefault => 'Обычная (1,5 dp)';
 
   @override
-  String get focusBorderMedium => 'Medium (2.0 dp)';
+  String get focusBorderMedium => 'Средняя (2,0 dp)';
 
   @override
-  String get focusBorderBold => 'Bold (3.0 dp)';
+  String get focusBorderBold => 'Толстая (3,0 dp)';
 
   @override
-  String get appInfo => 'Application info';
+  String get appInfo => 'Сведения о приложении';
 
   @override
-  String get appKeyClick => 'Click sound on key press';
+  String get appKeyClick => 'Звук нажатий';
 
   @override
-  String get appearanceSettings => 'Appearance';
+  String get appearanceSettings => 'Оформление';
 
   @override
-  String get backgroundBlur => 'Background blur';
+  String get backgroundBlur => 'Размытие фона';
 
   @override
-  String get dockBlur => 'Dock blur';
+  String get dockBlur => 'Размытие панели избранного';
 
   @override
-  String get dockDarkBackground => 'Dark dock background';
+  String get dockDarkBackground => 'Тёмная подложка избранного';
 
   @override
-  String get dockShadow => 'Dock shadow';
+  String get dockShadow => 'Тень панели избранного';
 
   @override
-  String get applications => 'Applications';
+  String get applications => 'Приложения';
 
   @override
-  String get autoHideAppBar => 'Automatically hide status bar';
+  String get autoHideAppBar => 'Автоматически скрывать строку состояния';
 
   @override
-  String get hideStatusBarInGrid => 'Hide status bar in grid';
+  String get hideStatusBarInGrid => 'Скрывать строку состояния в сетке';
 
   @override
-  String get backButtonAction => 'Back button action';
+  String get backButtonAction => 'Действие кнопки «Назад»';
 
   @override
-  String get category => 'Category';
+  String get category => 'Категория';
 
   @override
-  String get categories => 'Categories';
+  String get categories => 'Категории';
 
   @override
-  String get columnCount => 'Column count';
+  String get columnCount => 'Число столбцов';
 
   @override
-  String get date => 'Date';
+  String get date => 'Дата';
 
   @override
-  String get dateAndTimeFormat => 'Date and time format';
+  String get dateAndTimeFormat => 'Формат даты и времени';
 
   @override
-  String get delete => 'Delete';
+  String get delete => 'Удалить';
 
   @override
-  String get dialogOptionBackButtonActionDoNothing => 'Do nothing';
+  String get dialogOptionBackButtonActionDoNothing => 'Ничего не делать';
 
   @override
-  String get dialogOptionBackButtonActionShowScreensaver => 'Show screensaver';
+  String get dialogOptionBackButtonActionShowScreensaver => 'Показать заставку';
 
   @override
-  String get dialogOptionBackButtonActionShowClock => 'Show clock';
+  String get dialogOptionBackButtonActionShowClock => 'Показать часы';
 
   @override
   String get dialogTextNoFileExplorer =>
-      'Please install a file explorer in order to pick a picture.';
+      'Файловый менеджер не найден';
 
   @override
-  String get dialogTitleBackButtonAction => 'Choose the back button action';
+  String get dialogTitleBackButtonAction => 'Действие кнопки «Назад»';
 
   @override
   String disambiguateCategoryTitle(String title) {
-    return '$title (Category)';
+    return '${title} (категория)';
   }
 
   @override
   String formattedDate(String dateString) {
-    return 'Formatted date: $dateString';
+    return 'Пример даты: ${dateString}';
   }
 
   @override
   String formattedTime(String timeString) {
-    return 'Formatted time: $timeString';
+    return 'Пример времени: ${timeString}';
   }
 
   @override
-  String get gradient => 'Gradient';
+  String get gradient => 'Градиент';
 
   @override
-  String get favoriteApps => 'Favorite Apps';
+  String get favoriteApps => 'Избранные приложения';
 
   @override
-  String get grid => 'Grid';
+  String get grid => 'Сетка';
 
   @override
-  String get height => 'Height';
+  String get height => 'Высота';
 
   @override
-  String get hide => 'Hide';
+  String get hide => 'Скрыть';
 
   @override
-  String get hiddenApplications => 'Hidden Apps';
+  String get hiddenApplications => 'Скрытые приложения';
 
   @override
-  String get launcherSections => 'Sections';
+  String get launcherSections => 'Разделы лаунчера';
 
   @override
-  String get layout => 'Layout';
+  String get layout => 'Раскладка';
 
   @override
-  String get loading => 'Loading';
+  String get loading => 'Загрузка…';
 
   @override
-  String get manual => 'Manual';
+  String get manual => 'Вручную';
 
   @override
-  String get modifySection => 'Modify section';
+  String get modifySection => 'Изменить раздел';
 
   @override
-  String get mustNotBeEmpty => 'Must not be empty';
+  String get mustNotBeEmpty => 'Поле не может быть пустым';
 
   @override
-  String get name => 'Name';
+  String get name => 'Название';
 
   @override
-  String get newSection => 'New section';
+  String get newSection => 'Новый раздел';
 
   @override
-  String get noDateFormatSpecified => 'No date format specified';
+  String get noDateFormatSpecified => 'Формат даты не задан';
 
   @override
-  String get noTimeFormatSpecified => 'No time format specified';
+  String get noTimeFormatSpecified => 'Формат времени не задан';
 
   @override
-  String get allApplications => 'All Apps';
+  String get allApplications => 'Все приложения';
 
   @override
-  String get nonTvApplications => 'Non-TV Apps';
+  String get nonTvApplications => 'Приложения для телефонов и планшетов';
 
   @override
-  String get open => 'Open';
+  String get open => 'Открыть';
 
   @override
-  String get orSelectFormatSpecifiers => 'Or select format specifiers';
+  String get orSelectFormatSpecifiers => 'Или выберите обозначения формата';
 
   @override
-  String get picture => 'Picture';
+  String get picture => 'Изображение';
 
   @override
   String removeFrom(String name) {
-    return 'Remove from $name';
+    return 'Убрать из «${name}»';
   }
 
   @override
-  String get renameCategory => 'Rename category';
+  String get renameCategory => 'Переименовать категорию';
 
   @override
-  String get reorder => 'Reorder';
+  String get reorder => 'Изменить порядок';
 
   @override
-  String get row => 'Row';
+  String get row => 'Ряд';
 
   @override
-  String get rowHeight => 'Row height';
+  String get rowHeight => 'Высота ряда';
 
   @override
-  String get save => 'Save';
+  String get save => 'Сохранить';
 
   @override
-  String get spacer => 'Spacer';
+  String get spacer => 'Разделитель';
 
   @override
   String get spacerMaxHeightRequirement =>
-      'Must be greater than 0 and less than or equal to 500';
+      'Высота разделителя превышает допустимую';
 
   @override
-  String get statusBar => 'Status bar';
+  String get statusBar => 'Строка состояния';
 
   @override
-  String get settings => 'Settings';
+  String get settings => 'Настройки';
 
   @override
-  String get show => 'Show';
+  String get show => 'Показать';
 
   @override
-  String get showCategoryTitles => 'Show category titles';
+  String get showCategoryTitles => 'Показывать заголовки категорий';
 
   @override
-  String get sort => 'Sort';
+  String get sort => 'Сортировка';
 
   @override
-  String get systemSettings => 'System settings';
+  String get systemSettings => 'Системные настройки';
 
   @override
-  String get updateCheck => 'Check for updates';
+  String get updateCheck => 'Проверить обновления';
 
   @override
-  String get updateNoUpdateTitle => 'No updates available';
+  String get updateNoUpdateTitle => 'Обновлений нет';
 
   @override
   String updateNoUpdateBody(String currentVersion) {
-    return 'You are already on the latest version ($currentVersion).';
+    return 'Установлена последняя версия (${currentVersion}).';
   }
 
   @override
-  String get updateAvailableTitle => 'Update available';
+  String get updateAvailableTitle => 'Доступно обновление';
 
   @override
   String updateAvailableBody(String latestVersion, String currentVersion) {
-    return 'Version $latestVersion is available (current: $currentVersion).';
+    return 'Доступна версия ${latestVersion}. Установлена версия ${currentVersion}.';
   }
 
   @override
-  String get updateChangelog => 'What\'s new';
+  String get updateChangelog => 'Список изменений';
 
   @override
-  String get updateDownloadButton => 'Download';
+  String get updateDownloadButton => 'Скачать';
 
   @override
-  String get updateReadyToInstallTitle => 'Ready to install';
+  String get updateReadyToInstallTitle => 'Обновление готово к установке';
 
   @override
   String updateReadyToInstallBody(String latestVersion) {
-    return 'The APK for version $latestVersion is downloaded. Start installation now?';
+    return 'APK версии ${latestVersion} скачан. Начать установку?';
   }
 
   @override
-  String get updateInstallButton => 'Install';
+  String get updateInstallButton => 'Установить';
 
   @override
-  String get updateInstallPermissionTitle => 'Installer permission required';
+  String get updateInstallPermissionTitle => 'Разрешите установку APK';
 
   @override
   String get updateInstallPermissionBody =>
-      'Allow Arc Launcher to install unknown apps, then retry the update.';
+      'Чтобы установить обновление, разрешите Arc Launcher установку приложений из этого источника.';
 
   @override
-  String get updateOpenPermissionSettingsButton => 'Open permission settings';
+  String get updateOpenPermissionSettingsButton => 'Открыть настройки разрешений';
 
   @override
-  String get updateErrorGeneric => 'Update check failed. Please try again.';
+  String get updateErrorGeneric => 'Не удалось выполнить обновление.';
 
   @override
   String textAboutDialog(String repoUrl) {
-    return 'Arc Launcher is a customized open-source launcher for Android TV, based on FLauncher.\n\nDeveloped by Meddouri Badis.\nSource code available at $repoUrl.';
+    return 'Arc Launcher — лаунчер с открытым кодом для Android TV на основе FLauncher.\n\nРазработчик — Меддури Бадис.\nИсходный код: ${repoUrl}.';
   }
 
   @override
-  String get textEmptyCategory => 'This category is empty.';
+  String get textEmptyCategory => 'В этой категории нет приложений';
 
   @override
-  String get time => 'Time';
+  String get time => 'Время';
 
   @override
   String get titleStatusBarSettingsPage =>
-      'Choose what to display in the status bar';
+      'Настройки строки состояния';
 
   @override
-  String get tvApplications => 'TV Apps';
+  String get tvApplications => 'Приложения для ТВ';
 
   @override
-  String get type => 'Type';
+  String get type => 'Тип';
 
   @override
-  String get typeInTheDateFormat => 'Type in the date format';
+  String get typeInTheDateFormat => 'Введите формат даты';
 
   @override
-  String get typeInTheHourFormat => 'Type in the hour format';
+  String get typeInTheHourFormat => 'Введите формат времени';
 
   @override
-  String get uninstall => 'Uninstall';
+  String get uninstall => 'Удалить приложение';
 
   @override
-  String get wallpaper => 'Wallpaper';
+  String get wallpaper => 'Обои';
 
   @override
-  String get withEllipsisAddTo => 'Add to...';
+  String get wallpaperBuiltInGallery => 'Встроенный каталог';
 
   @override
-  String get timeBasedWallpaper => 'Time based wallpaper';
+  String get wallpaperCustomFolder => 'Своя папка';
 
   @override
-  String get unsplashSlideshow => 'Unsplash slideshow';
+  String get wallpaperFolderPath => 'Путь к папке';
 
   @override
-  String get unsplashEnable => 'Show Unsplash photos';
+  String get wallpaperFolderUnreadable => 'Не удалось открыть папку. Проверьте путь и разрешения.';
 
   @override
-  String get unsplashAccessKey => 'Unsplash access key';
+  String get withEllipsisAddTo => 'Добавить в…';
+
+  @override
+  String get timeBasedWallpaper => 'Обои по времени суток';
+
+  @override
+  String get unsplashSlideshow => 'Слайд-шоу обоев';
+
+  @override
+  String get unsplashEnable => 'Показывать фото Unsplash';
+
+  @override
+  String get unsplashAccessKey => 'Ключ доступа Unsplash';
 
   @override
   String get unsplashAccessKeyHelp =>
-      'Create a free app at unsplash.com/developers and paste its Access Key.';
+      'Введите ключ доступа из настроек приложения Unsplash Developers.';
 
   @override
-  String get unsplashNotSet => 'Not set';
+  String get unsplashNotSet => 'Не задан';
 
   @override
-  String get unsplashInterval => 'Change every';
+  String get unsplashInterval => 'Интервал смены обоев';
 
   @override
   String unsplashIntervalMinutes(int minutes) {
-    return '$minutes min';
+    return '${minutes} мин';
   }
 
   @override
-  String get slideshowCategories => 'Categories';
+  String get slideshowCategories => 'Темы слайд-шоу';
 
   @override
-  String get slideshowDay => 'Day (6:00 - 18:00)';
+  String get slideshowDay => 'День';
 
   @override
-  String get slideshowNight => 'Night (18:00 - 6:00)';
+  String get slideshowNight => 'Ночь';
 
   @override
   String unsplashPhotoCredit(String author) {
-    return 'Photo: $author / Unsplash';
+    return 'Фото: ${author} / Unsplash';
   }
 
   @override
-  String get pickDayWallpaper => 'Pick day wallpaper';
+  String get pickDayWallpaper => 'Выбрать дневные обои';
 
   @override
-  String get pickNightWallpaper => 'Pick night wallpaper';
+  String get pickNightWallpaper => 'Выбрать ночные обои';
 
   @override
-  String get video => 'Video';
+  String get video => 'Видео';
 
   @override
-  String get pickDayVideoWallpaper => 'Pick day video';
+  String get pickDayVideoWallpaper => 'Выбрать дневные видеообои';
 
   @override
-  String get pickNightVideoWallpaper => 'Pick night video';
+  String get pickNightVideoWallpaper => 'Выбрать ночные видеообои';
 
   @override
-  String get watchNextSectionTitle => 'Watch Next';
+  String get watchNextSectionTitle => 'Продолжить просмотр';
 
   @override
-  String get showWatchNextSection => 'Show Watch Next Section';
+  String get showWatchNextSection => 'Показывать ряд «Продолжить просмотр»';
 
   @override
-  String get watchNextPermissionTitle => 'Watch Next permission required';
+  String get watchNextPermissionTitle => 'Доступ к телепрограммам';
 
   @override
   String get watchNextPermissionBody =>
-      'Allow access to TV listings to show your continue watching items.';
+      'Разрешите Arc читать список телепрограмм для показа карточек на главном экране.';
 
   @override
-  String get watchNextGrantPermission => 'Grant permission';
+  String get watchNextGrantPermission => 'Разрешить доступ';
 
   @override
-  String get watchNextCheckPermission => 'Check again';
+  String get watchNextCheckPermission => 'Проверить доступ';
 
   @override
-  String get interface => 'Interface';
+  String get interface => 'Интерфейс';
 
   @override
-  String get system => 'System';
+  String get system => 'Система';
 
   @override
-  String get accentColor => 'Accent Color';
+  String get accentColor => 'Цвет акцента';
 
   @override
-  String get miscellaneous => 'Miscellaneous';
+  String get miscellaneous => 'Прочее';
 
   @override
-  String get brightnessScheduler => 'Brightness Scheduler';
+  String get brightnessScheduler => 'Расписание яркости';
 
   @override
-  String get screensaverSettings => 'Screensaver Settings';
+  String get screensaverSettings => 'Настройки заставки';
 
   @override
-  String get screensaverClockStyle => 'Screensaver Clock Style';
+  String get screensaverClockStyle => 'Стиль часов заставки';
 
   @override
-  String get wifiUsagePeriod => 'WiFi Usage Period';
+  String get wifiUsagePeriod => 'Период статистики трафика';
 
   @override
-  String get showAppNamesBelowIcons => 'Show App Names Below Icons';
+  String get showAppNamesBelowIcons => 'Показывать названия под плитками';
 
   @override
-  String get wifiUsage => 'WiFi Usage';
+  String get wifiUsage => 'Расход трафика Wi-Fi';
 
   @override
-  String get networkIndicator => 'Network Indicator';
+  String get networkIndicator => 'Индикатор сети';
 
   @override
-  String get customName => 'Custom Name';
+  String get customName => 'Своё название';
 
   @override
-  String get lastUsed => 'Last Used';
+  String get lastUsed => 'По недавнему запуску';
 
   @override
-  String get daily => 'Daily';
+  String get daily => 'За день';
 
   @override
-  String get weekly => 'Weekly';
+  String get weekly => 'За неделю';
 
   @override
-  String get monthly => 'Monthly';
+  String get monthly => 'За месяц';
 
   @override
-  String get grantPermission => 'Grant Permission';
+  String get grantPermission => 'Разрешить';
 
   @override
   String get dailyWifiUsageGrantAccess => 'Доступ к статистике';
@@ -458,328 +470,328 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dailyWifiUsageLabelMonthly => 'За месяц: ';
 
   @override
-  String get checkStatus => 'Check Status';
+  String get checkStatus => 'Проверить состояние';
 
   @override
-  String get watchNextBigPictureMode => 'Immersive mode';
+  String get watchNextBigPictureMode => 'Крупный план';
 
   @override
   String get watchNextBigPictureModeDescription =>
-      'Show full-width hero backdrop with an action watch button';
+      'Показывать выбранную обложку на весь экран';
 
   @override
-  String get watchNextWatch => 'Watch';
+  String get watchNextWatch => 'Смотреть';
 
   @override
-  String get watchNextResume => 'Resume';
+  String get watchNextResume => 'Продолжить';
 
   @override
-  String get watchNextRefresh => 'Refresh content';
+  String get watchNextRefresh => 'Обновить контент';
 
   @override
   String get watchNextRefreshDescription =>
-      'Reload recommendations from media providers';
+      'Заново загрузить карточки и обложки';
 
   @override
-  String get watchNextRefreshed => 'Watch Next content refreshed';
+  String get watchNextRefreshed => 'Контент обновлён';
 
   @override
-  String get watchNextFilterApps => 'Filter apps';
+  String get watchNextFilterApps => 'Фильтр приложений';
 
   @override
   String get watchNextFilterAppsDescription =>
-      'Select which apps can display content in Watch Next';
+      'Выбрать приложения, карточки которых будут видны в ряду';
 
   @override
   String get watchNextNoApps =>
-      'No media apps currently providing Watch Next content';
+      'Нет доступных приложений';
 
   @override
-  String get watchNextShowAllApps => 'Show all installed apps';
+  String get watchNextShowAllApps => 'Показывать все приложения';
 
   @override
-  String get watchNextHideWithoutImages => 'Hide programs without image';
+  String get watchNextHideWithoutImages => 'Скрывать карточки без обложек';
 
   @override
   String get watchNextHideWithoutImagesDescription =>
-      'Only show programs that provide poster or backdrop artwork';
+      'Показывать в ряду только карточки с изображениями';
 
   @override
-  String get watchNextMaxItems => 'Maximum programs';
+  String get watchNextMaxItems => 'Максимум карточек';
 
   @override
   String get watchNextMaxItemsDescription =>
-      'Limit the number of programs displayed in Watch Next';
+      'Ограничить число карточек в ряду';
 
   @override
-  String get watchNextMaxItemsUnlimited => 'Unlimited';
+  String get watchNextMaxItemsUnlimited => 'Без ограничения';
 
   @override
-  String get redditWallpaper => 'Reddit wallpaper';
+  String get redditWallpaper => 'Обои Reddit';
 
   @override
-  String get redditWallpaperEnable => 'Show Reddit wallpapers';
+  String get redditWallpaperEnable => 'Показывать фото Reddit';
 
   @override
-  String get redditSubreddits => 'Subreddits';
+  String get redditSubreddits => 'Сообщества Reddit';
 
   @override
-  String get redditSort => 'Sort by';
+  String get redditSort => 'Сортировка Reddit';
 
   @override
-  String get redditSortHot => 'Hot';
+  String get redditSortHot => 'Популярное';
 
   @override
-  String get redditSortTopDay => 'Top (Today)';
+  String get redditSortTopDay => 'Лучшее за день';
 
   @override
-  String get redditSortTopWeek => 'Top (This week)';
+  String get redditSortTopWeek => 'Лучшее за неделю';
 
   @override
-  String get redditSortTopMonth => 'Top (This month)';
+  String get redditSortTopMonth => 'Лучшее за месяц';
 
   @override
-  String get redditSortTopAll => 'Top (All time)';
+  String get redditSortTopAll => 'Лучшее за всё время';
 
   @override
-  String get redditSortNew => 'New';
+  String get redditSortNew => 'Новое';
 
   @override
-  String get redditInterval => 'Change every';
+  String get redditInterval => 'Интервал смены обоев';
 
   @override
   String redditIntervalMinutes(int minutes) {
-    return '$minutes min';
+    return '${minutes} мин';
   }
 
   @override
-  String get redditInterval1Hour => '1 hour';
+  String get redditInterval1Hour => '1 ч';
 
   @override
   String redditIntervalHours(int hours) {
-    return '$hours hours';
+    return '${hours} ч';
   }
 
   @override
-  String get redditInterval1Day => '1 day';
+  String get redditInterval1Day => '1 день';
 
   @override
   String redditIntervalDays(int days) {
-    return '$days days';
+    return '${days} дн.';
   }
 
   @override
-  String get redditClientId => 'Reddit Client ID (Optional)';
+  String get redditClientId => 'Идентификатор приложения Reddit';
 
   @override
   String get redditClientIdHelp =>
-      'Optional. Create an installed app at reddit.com/prefs/apps and paste its ID if your network requires it.';
+      'Введите идентификатор приложения из настроек Reddit.';
 
   @override
-  String get redditChangeNow => 'Change wallpaper now';
+  String get redditChangeNow => 'Сменить обои сейчас';
 
   @override
-  String get redditAddSubreddit => 'Add custom subreddit';
+  String get redditAddSubreddit => 'Добавить сообщество';
 
   @override
-  String get redditSubredditName => 'Subreddit name (without r/)';
+  String get redditSubredditName => 'Название сообщества';
 
   @override
-  String get redditSubredditAdded => 'Subreddit added';
+  String get redditSubredditAdded => 'Сообщество добавлено';
 
   @override
-  String get redditSubredditInvalid => 'Please enter a valid subreddit name';
+  String get redditSubredditInvalid => 'Недопустимое название сообщества';
 
   @override
-  String get redditWallpaperUpdated => 'Wallpaper updated successfully';
+  String get redditWallpaperUpdated => 'Обои обновлены';
 
   @override
   String get redditWallpaperFailed =>
-      'Failed to fetch wallpaper. If this persists, configure a Reddit Client ID in settings.';
+      'Не удалось обновить обои';
 
   @override
-  String get addToFavorites => 'Add to Fav';
+  String get addToFavorites => 'Добавить в избранное';
 
   @override
-  String get removeFromFavorites => 'Remove from Fav';
+  String get removeFromFavorites => 'Убрать из избранного';
 
   @override
-  String get addToCategory => 'Add to Category';
+  String get addToCategory => 'Добавить в категорию';
 
   @override
-  String get setCustomBanner => 'Set Custom Banner';
+  String get setCustomBanner => 'Установить свой баннер';
 
   @override
-  String get clearCustomBanner => 'Clear Custom Banner';
+  String get clearCustomBanner => 'Убрать свой баннер';
 
   @override
   String customBannerSetFailed(String error) {
-    return 'Failed to set banner: $error';
+    return 'Не удалось установить баннер: ${error}';
   }
 
   @override
   String customBannerClearFailed(String error) {
-    return 'Failed to clear banner: $error';
+    return 'Не удалось убрать баннер: ${error}';
   }
 
   @override
-  String get selectImage => 'Select Image';
+  String get selectImage => 'Выбрать изображение';
 
   @override
-  String get selectVideo => 'Select Video';
+  String get selectVideo => 'Выбрать видео';
 
   @override
   String mediaItemCount(int count) {
-    return '$count items';
+    return 'Файлов: ${count}';
   }
 
   @override
-  String get noImagesFound => 'No images found on device';
+  String get noImagesFound => 'Изображения не найдены';
 
   @override
-  String get noVideosFound => 'No videos found on device';
+  String get noVideosFound => 'Видео не найдены';
 
   @override
-  String get mediaNavigationHint => 'D-pad: navigate  •  Back: cancel';
+  String get mediaNavigationHint => 'Используйте стрелки для навигации';
 
   @override
   String get mediaSelectionHint =>
-      'D-pad: navigate  •  Select: set wallpaper  •  Back: cancel';
+      'Нажмите OK для выбора';
 
   @override
-  String get mediaPermissionRequired => 'Media access permission is required';
+  String get mediaPermissionRequired => 'Требуется доступ к медиафайлам';
 
   @override
   String get mediaPermissionHelp =>
-      'Grant permission to browse photos and videos';
+      'Разрешите Arc доступ к изображениям и видео в настройках Android.';
 
   @override
-  String get preview => 'Preview';
+  String get preview => 'Предпросмотр';
 
   @override
-  String get colorPurple => 'Purple';
+  String get colorPurple => 'Фиолетовый';
 
   @override
-  String get colorTeal => 'Teal';
+  String get colorTeal => 'Бирюзовый';
 
   @override
-  String get colorBlue => 'Blue';
+  String get colorBlue => 'Синий';
 
   @override
-  String get colorOrange => 'Orange';
+  String get colorOrange => 'Оранжевый';
 
   @override
-  String get colorPink => 'Pink';
+  String get colorPink => 'Розовый';
 
   @override
-  String get colorGreen => 'Green';
+  String get colorGreen => 'Зелёный';
 
   @override
-  String get colorWhite => 'White';
+  String get colorWhite => 'Белый';
 
   @override
-  String get colorYellow => 'Yellow';
+  String get colorYellow => 'Жёлтый';
 
   @override
-  String get colorRed => 'Red';
+  String get colorRed => 'Красный';
 
   @override
-  String get colorCyan => 'Cyan';
+  String get colorCyan => 'Голубой';
 
   @override
-  String get colorIndigo => 'Indigo';
+  String get colorIndigo => 'Индиго';
 
   @override
-  String get colorLime => 'Lime';
+  String get colorLime => 'Лаймовый';
 
   @override
-  String get colorAmber => 'Amber';
+  String get colorAmber => 'Янтарный';
 
   @override
-  String get colorRose => 'Rose';
+  String get colorRose => 'Розово-красный';
 
   @override
-  String get colorIceBlue => 'Ice Blue';
+  String get colorIceBlue => 'Ледяной голубой';
 
   @override
-  String get clockStyleMinimal => 'Minimal';
+  String get clockStyleMinimal => 'Минималистичные';
 
   @override
-  String get clockStyleMinimalDescription => 'Thin, elegant font (Default)';
+  String get clockStyleMinimalDescription => 'Простые тонкие цифры';
 
   @override
-  String get clockStyleBold => 'Bold';
+  String get clockStyleBold => 'Жирные';
 
   @override
-  String get clockStyleBoldDescription => 'Thick, highly visible font';
+  String get clockStyleBoldDescription => 'Крупные жирные цифры';
 
   @override
-  String get clockStyleRetro => 'Retro';
+  String get clockStyleRetro => 'Ретро';
 
   @override
-  String get clockStyleRetroDescription => 'Monospaced, retro terminal style';
+  String get clockStyleRetroDescription => 'Часы в ретростиле';
 
   @override
-  String get clockStyleElegant => 'Elegant';
+  String get clockStyleElegant => 'Элегантные';
 
   @override
-  String get clockStyleElegantDescription => 'Classic serif typeface';
+  String get clockStyleElegantDescription => 'Часы с классической типографикой';
 
   @override
-  String get clockStyleNeon => 'Neon';
+  String get clockStyleNeon => 'Неоновые';
 
   @override
-  String get clockStyleNeonDescription => 'Ultra-thin, glowing style';
+  String get clockStyleNeonDescription => 'Цифры с неоновым свечением';
 
   @override
-  String get clockStylePixel => 'Pixel';
+  String get clockStylePixel => 'Пиксельные';
 
   @override
-  String get clockStylePixelDescription => 'Bold monospaced, arcade feel';
+  String get clockStylePixelDescription => 'Цифры в пиксельном стиле';
 
   @override
-  String get clockStyleDigital => 'Digital';
+  String get clockStyleDigital => 'Цифровые';
 
   @override
-  String get clockStyleDigitalDescription => 'Clean monospaced display';
+  String get clockStyleDigitalDescription => 'Цифры в стиле электронных часов';
 
   @override
-  String get brightnessPermissionRequired => 'Permission Required';
+  String get brightnessPermissionRequired => 'Требуется разрешение на изменение яркости';
 
   @override
   String get brightnessPermissionHelp =>
-      'To control brightness on this device, you must grant permission via ADB:';
+      'Разрешите Arc изменять системные настройки яркости.';
 
   @override
   String get brightnessExperimentalNotice =>
-      'EXPERIMENTAL: This feature is untested and may be removed in future versions based on user feedback.';
+      'Экспериментальная функция';
 
   @override
   String get brightnessDeviceSupportNote =>
-      'Note: Some Android TV devices may not support app-level brightness control.';
+      'Поддержка зависит от устройства.';
 
   @override
-  String get enableBrightnessScheduler => 'Enable Scheduler';
+  String get enableBrightnessScheduler => 'Включить расписание яркости';
 
   @override
   String currentBrightnessSlot(String slot) {
-    return 'Current: $slot';
+    return 'Сейчас: ${slot}';
   }
 
   @override
-  String get brightnessSlotMorning => '6 AM - 9 AM';
+  String get brightnessSlotMorning => 'Утро';
 
   @override
-  String get brightnessSlotDay => '9 AM - 3 PM';
+  String get brightnessSlotDay => 'День';
 
   @override
-  String get brightnessSlotAfternoon => '3 PM - 6 PM';
+  String get brightnessSlotAfternoon => 'После полудня';
 
   @override
-  String get brightnessSlotEvening => '6 PM - 10 PM';
+  String get brightnessSlotEvening => 'Вечер';
 
   @override
-  String get brightnessSlotNight => '10 PM - 6 AM';
+  String get brightnessSlotNight => 'Ночь';
 
   @override
   String get showWeather => 'Показывать погоду';
