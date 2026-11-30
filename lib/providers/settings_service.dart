@@ -428,6 +428,13 @@ class SettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  String get pictureWallpaperDirectory =>
+      _sharedPreferences.getString('picture_wallpaper_directory') ?? '';
+
+  Future<void> setPictureWallpaperDirectory(String path) async {
+    await _sharedPreferences.setString('picture_wallpaper_directory', path);
+  }
+
   bool get localSlideshowEnabled =>
       _sharedPreferences.getBool(_localSlideshowEnabled) ?? false;
   String get localSlideshowDirectory =>

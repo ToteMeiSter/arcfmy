@@ -273,5 +273,9 @@
     "brightnessSlotDay": "День",
     "brightnessSlotAfternoon": "После полудня",
     "brightnessSlotEvening": "Вечер",
-    "brightnessSlotNight": "Ночь"
+    "brightnessSlotNight": "Ночь",
+    "wallpaperBuiltInGallery": "Встроенный каталог",
+    "wallpaperCustomFolder": "Своя папка",
+    "wallpaperFolderPath": "Путь к папке",
+    "wallpaperFolderUnreadable": "Не удалось открыть папку. Проверьте путь и разрешения."
 }

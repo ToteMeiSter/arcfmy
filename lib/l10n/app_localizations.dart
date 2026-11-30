@@ -676,6 +676,11 @@ abstract class AppLocalizations {
   /// **'Wallpaper'**
   String get wallpaper;
 
+  String get wallpaperBuiltInGallery => 'Built-in gallery';
+  String get wallpaperCustomFolder => 'Custom folder';
+  String get wallpaperFolderPath => 'Folder path';
+  String get wallpaperFolderUnreadable => 'Cannot read this folder. Check the path and permissions.';
+
   /// No description provided for @withEllipsisAddTo.
   ///
   /// In en, this message translates to:

@@ -314,6 +314,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get wallpaper => 'Обои';
 
   @override
+  String get wallpaperBuiltInGallery => 'Встроенный каталог';
+
+  @override
+  String get wallpaperCustomFolder => 'Своя папка';
+
+  @override
+  String get wallpaperFolderPath => 'Путь к папке';
+
+  @override
+  String get wallpaperFolderUnreadable => 'Не удалось открыть папку. Проверьте путь и разрешения.';
+
+  @override
   String get withEllipsisAddTo => 'Добавить в…';
 
   @override

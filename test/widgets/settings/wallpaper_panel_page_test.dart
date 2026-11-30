@@ -58,5 +58,10 @@ void main() {
 
     expect(unsplashTop, greaterThan(gradientTop));
     expect(redditTop, greaterThan(unsplashTop));
+
+    await tester.tap(find.text('Picture'));
+    await tester.pumpAndSettle();
+    expect(find.text('Built-in gallery'), findsOneWidget);
+    expect(find.text('Custom folder'), findsOneWidget);
   });
 }
