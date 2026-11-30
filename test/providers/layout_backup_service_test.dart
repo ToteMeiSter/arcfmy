@@ -1,6 +1,7 @@
 import 'package:flauncher/database.dart';
 import 'package:flauncher/providers/layout_backup_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late FLauncherDatabase source;
@@ -37,6 +38,42 @@ void main() {
     expect((await target.getLauncherSpacers()).single.height, 24);
     expect((await target.getAppsCategories()).single.appPackageName, 'example.present');
     expect((await target.getApplications()).single.packageName, 'example.present');
+  });
+
+  test('transfers portable switches and preserves device-local preferences', () async {
+    SharedPreferences.setMockInitialValues({
+      'show_watch_next_section': false,
+      'local_slideshow_directory': '/source',
+    });
+    final sourcePrefs = await SharedPreferences.getInstance();
+    final backup = await LayoutBackupService(source, preferences: sourcePrefs).exportLayout();
+
+    SharedPreferences.setMockInitialValues({
+      'show_watch_next_section': true,
+      'show_category_titles': true,
+      'local_slideshow_directory': '/target',
+    });
+    final targetPrefs = await SharedPreferences.getInstance();
+    await LayoutBackupService(target, preferences: targetPrefs).restoreLayout(backup);
+
+    expect(targetPrefs.getBool('show_watch_next_section'), false);
+    expect(targetPrefs.containsKey('show_category_titles'), false);
+    expect(targetPrefs.getString('local_slideshow_directory'), '/target');
+  });
+
+  test('rejects invalid portable settings before changing the layout', () async {
+    SharedPreferences.setMockInitialValues({'show_watch_next_section': true});
+    final prefs = await SharedPreferences.getInstance();
+    await target.insertCategory(CategoriesCompanion.insert(name: 'Keep', order: 0));
+
+    await expectLater(
+      LayoutBackupService(target, preferences: prefs).restoreLayout(
+        '{"version":1,"categories":[],"spacers":[],"settings":{"show_watch_next_section":1}}',
+      ),
+      throwsFormatException,
+    );
+    expect((await target.getCategories()).single.name, 'Keep');
+    expect(prefs.getBool('show_watch_next_section'), true);
   });
 
   test('rejects an invalid layout before replacing existing rows', () async {

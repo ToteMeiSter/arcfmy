@@ -4,12 +4,37 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/models/category.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Portable layout snapshot. The installed-app catalog belongs to each device.
 class LayoutBackupService {
-  LayoutBackupService(this._database);
+  LayoutBackupService(this._database, {SharedPreferences? preferences})
+      : _preferences = preferences;
 
   final FLauncherDatabase _database;
+  final SharedPreferences? _preferences;
+
+  // Keep paths, credentials, hardware flags and device-local state out of backups.
+  static const _portableSwitches = {
+    'auto_hide_app_bar',
+    'hide_status_bar_in_grid',
+    'show_category_titles',
+    'show_app_names_below_icons',
+    'show_date_in_status_bar',
+    'show_time_in_status_bar',
+    'show_wifi_widget_in_status_bar',
+    'show_network_indicator_in_status_bar',
+    'show_watch_next_section',
+    'watch_next_big_picture_mode',
+    'watch_next_hide_programs_without_images',
+    'dock_backdrop_filter_disabled',
+    'background_blur_disabled',
+    'dock_dark_background',
+    'dock_shadow_enabled',
+    'show_focus_borders',
+    'show_weather_in_status_bar',
+    'show_cpu_in_status_bar',
+  };
 
   Future<String> exportLayout() => _database.transaction(() async {
     final categories = await _database.getCategories();
@@ -18,6 +43,10 @@ class LayoutBackupService {
 
     return jsonEncode({
       'version': 1,
+      if (_preferences case final preferences?)
+        'settings': {
+          for (final key in _portableSwitches) key: preferences.getBool(key),
+        },
       'categories': [
         for (final category in categories)
           {
@@ -46,6 +75,12 @@ class LayoutBackupService {
     if (root is! Map<String, dynamic> || root['version'] != 1 ||
         root['categories'] is! List || root['spacers'] is! List) {
       throw const FormatException('Unsupported layout backup');
+    }
+
+    final settings = _readSettings(root);
+    final preferences = _preferences;
+    if (settings.isNotEmpty && preferences == null) {
+      throw StateError('Settings storage is required to restore this backup');
     }
 
     final categories = <(CategoriesCompanion, Map<String, int>)>[];
@@ -89,34 +124,79 @@ class LayoutBackupService {
       ));
     }
 
-    return _database.transaction(() async {
-      final installed = (await _database.getApplications()).map((app) => app.packageName).toSet();
-      await _database.delete(_database.appsCategories).go();
-      await _database.delete(_database.categories).go();
-      await _database.delete(_database.launcherSpacers).go();
+    final previousSettings = <String, bool?>{};
+    try {
+      return await _database.transaction(() async {
+        final installed = (await _database.getApplications()).map((app) => app.packageName).toSet();
+        await _database.delete(_database.appsCategories).go();
+        await _database.delete(_database.categories).go();
+        await _database.delete(_database.launcherSpacers).go();
 
-      var skipped = 0;
-      for (final (category, apps) in categories) {
-        final id = await _database.insertCategory(category);
-        final memberships = <AppsCategoriesCompanion>[];
-        for (final entry in apps.entries) {
-          if (!installed.contains(entry.key)) {
-            skipped++;
-            continue;
+        var skipped = 0;
+        for (final (category, apps) in categories) {
+          final id = await _database.insertCategory(category);
+          final memberships = <AppsCategoriesCompanion>[];
+          for (final entry in apps.entries) {
+            if (!installed.contains(entry.key)) {
+              skipped++;
+              continue;
+            }
+            memberships.add(AppsCategoriesCompanion.insert(
+              categoryId: id,
+              appPackageName: entry.key,
+              order: entry.value,
+            ));
           }
-          memberships.add(AppsCategoriesCompanion.insert(
-            categoryId: id,
-            appPackageName: entry.key,
-            order: entry.value,
-          ));
+          await _database.insertAppsCategories(memberships);
         }
-        await _database.insertAppsCategories(memberships);
+        for (final spacer in spacers) {
+          await _database.insertSpacer(spacer);
+        }
+        if (preferences != null) {
+          for (final entry in settings.entries) {
+            previousSettings[entry.key] = preferences.getBool(entry.key);
+            await _writeSwitch(preferences, entry.key, entry.value);
+          }
+        }
+        return skipped;
+      });
+    } catch (_) {
+      if (preferences != null) {
+        for (final entry in previousSettings.entries) {
+          await _writeSwitch(preferences, entry.key, entry.value);
+        }
       }
-      for (final spacer in spacers) {
-        await _database.insertSpacer(spacer);
+      rethrow;
+    }
+  }
+
+  static Map<String, bool?> _readSettings(Map<String, dynamic> root) {
+    if (!root.containsKey('settings')) return {};
+    final values = root['settings'];
+    if (values is! Map<String, dynamic>) {
+      throw const FormatException('Invalid backup settings');
+    }
+    final settings = <String, bool?>{};
+    for (final entry in values.entries) {
+      if (!_portableSwitches.contains(entry.key)) continue;
+      final value = entry.value;
+      if (value != null && value is! bool) {
+        throw const FormatException('Invalid backup setting');
       }
-      return skipped;
-    });
+      settings[entry.key] = value as bool?;
+    }
+    return settings;
+  }
+
+  static Future<void> _writeSwitch(
+    SharedPreferences preferences,
+    String key,
+    bool? value,
+  ) async {
+    final saved = await (value == null
+        ? preferences.remove(key)
+        : preferences.setBool(key, value));
+    if (!saved) throw StateError('Could not save backup setting: $key');
   }
 
   static int _sectionOrder(Map<String, dynamic> section, Set<int> orders) {
