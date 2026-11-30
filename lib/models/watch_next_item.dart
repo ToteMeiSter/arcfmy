@@ -67,7 +67,7 @@ class WatchNextItem {
         position <= 0 || duration <= 0 || position >= duration) {
       return null;
     }
-    return (position * 100 / duration).floor().clamp(1, 99);
+    return (position * 100 / duration).floor().clamp(1, 99).toInt();
   }
 
   Iterable<String> get imageUris => [backdropUri, posterUri, thumbnailUri]
