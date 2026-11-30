@@ -16,12 +16,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flauncher/gradients.dart';
 import 'package:flauncher/providers/wallpaper_service.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/mockito.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -29,7 +31,18 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../mocks.mocks.dart';
 
+class _LocalSlideshowSettings extends MockSettingsService {
+  _LocalSlideshowSettings(this.localSlideshowDirectory);
+
+  @override
+  final String localSlideshowDirectory;
+
+  @override
+  bool get localSlideshowEnabled => true;
+}
+
 MockSettingsService _createSettingsService({
+  MockSettingsService? mock,
   bool timeBasedWallpaperEnabled = false,
   bool unsplashSlideshowEnabled = false,
   int unsplashIntervalMinutes = 10,
@@ -43,7 +56,7 @@ MockSettingsService _createSettingsService({
   String? redditCurrentAuthor,
   String? redditCurrentSubreddit,
 }) {
-  final s = MockSettingsService();
+  final s = mock ?? MockSettingsService();
   when(s.timeBasedWallpaperEnabled).thenReturn(timeBasedWallpaperEnabled);
   when(s.unsplashSlideshowEnabled).thenReturn(unsplashSlideshowEnabled);
   when(s.unsplashIntervalMinutes).thenReturn(unsplashIntervalMinutes);
@@ -65,6 +78,35 @@ void main() {
     pathProviderPlatform = _MockPathProviderPlatform();
     when(pathProviderPlatform.getApplicationDocumentsPath()).thenAnswer((_) => Future.value("."));
     PathProviderPlatform.instance = pathProviderPlatform;
+  });
+
+  test('local slideshow retries before the regular interval when storage is late', () async {
+    final temporary = await Directory.current.createTemp('wallpaper-test-');
+    addTearDown(() => temporary.delete(recursive: true));
+    final sharedDirectory = Directory('${temporary.path}/late-storage');
+    final settings = _createSettingsService(
+      mock: _LocalSlideshowSettings(sharedDirectory.path),
+      unsplashIntervalMinutes: 5,
+    );
+
+    final service = WallpaperService(settings);
+    addTearDown(service.dispose);
+    final firstWallpaper = Completer<ImageProvider>();
+    service.addListener(() {
+      final wallpaper = service.wallpaper;
+      if (wallpaper != null && !firstWallpaper.isCompleted) {
+        firstWallpaper.complete(wallpaper);
+      }
+    });
+    await untilCalled(pathProviderPlatform.getApplicationDocumentsPath());
+    // The first scan fails while the shared directory does not yet exist.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(service.wallpaper, isNull);
+
+    await sharedDirectory.create();
+    final photo = await File('${sharedDirectory.path}/wallpaper.jpg').writeAsBytes([1]);
+    final wallpaper = await firstWallpaper.future.timeout(const Duration(seconds: 6));
+    expect(wallpaper, isA<FileImage>().having((image) => image.file.path, 'path', photo.path));
   });
 
   test("pickWallpaper saves source file", () async {

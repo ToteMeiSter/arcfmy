@@ -45,6 +45,10 @@ class WallpaperService extends ChangeNotifier {
 
   late UnsplashSlideshow _slideshow;
   Timer? _slideshowTimer;
+  Timer? _localSlideshowRetry;
+  int _localSlideshowRetryIndex = 0;
+  int _slideshowGeneration = 0;
+  static const _localSlideshowRetryDelays = [2, 4, 8, 16, 30, 30];
   final Random _random = Random();
   File? _slideshowFile;
   File? _localSlideshowFile;
@@ -152,6 +156,8 @@ class WallpaperService extends ChangeNotifier {
     _settingsService.removeListener(_onSettingsChanged);
     _timer?.cancel();
     _slideshowTimer?.cancel();
+    _localSlideshowRetry?.cancel();
+    _slideshowGeneration++;
     _redditTimer?.cancel();
     _redditDebounce?.cancel();
     super.dispose();
@@ -185,6 +191,10 @@ class WallpaperService extends ChangeNotifier {
   void _updateSlideshowState() {
     _slideshowTimer?.cancel();
     _slideshowTimer = null;
+    _localSlideshowRetry?.cancel();
+    _localSlideshowRetry = null;
+    _localSlideshowRetryIndex = 0;
+    _slideshowGeneration++;
     if (!_settingsService.unsplashSlideshowEnabled &&
         !_settingsService.localSlideshowEnabled)
       return;
@@ -205,10 +215,15 @@ class WallpaperService extends ChangeNotifier {
   }
 
   Future<void> _advanceSlideshow() async {
-    if (_slideshowBusy) return;
+    final local = _settingsService.localSlideshowEnabled;
+    if (_slideshowBusy) {
+      if (local) _scheduleLocalSlideshowRetry();
+      return;
+    }
+    final generation = _slideshowGeneration;
     _slideshowBusy = true;
     try {
-      if (_settingsService.localSlideshowEnabled) {
+      if (local) {
         final directory = Directory(_settingsService.localSlideshowDirectory);
         final files = await directory
             .list()
@@ -222,7 +237,14 @@ class WallpaperService extends ChangeNotifier {
             )
             .toList();
         files.sort((a, b) => a.path.compareTo(b.path));
-        if (files.isEmpty || !_settingsService.localSlideshowEnabled) return;
+        if (generation != _slideshowGeneration) return;
+        if (files.isEmpty) {
+          _scheduleLocalSlideshowRetry();
+          return;
+        }
+        _localSlideshowRetry?.cancel();
+        _localSlideshowRetry = null;
+        _localSlideshowRetryIndex = 0;
         final currentIndex = files.indexWhere(
           (file) => file.path == _localSlideshowFile?.path,
         );
@@ -254,9 +276,25 @@ class WallpaperService extends ChangeNotifier {
       _updateWallpaper(force: true);
     } catch (error) {
       debugPrint('Local slideshow: $error');
+      if (local && generation == _slideshowGeneration) {
+        _scheduleLocalSlideshowRetry();
+      }
     } finally {
       _slideshowBusy = false;
     }
+  }
+
+  void _scheduleLocalSlideshowRetry() {
+    // At boot, shared storage may be unavailable during the first scan.
+    if (_localSlideshowRetry != null ||
+        _localSlideshowRetryIndex >= _localSlideshowRetryDelays.length) {
+      return;
+    }
+    final seconds = _localSlideshowRetryDelays[_localSlideshowRetryIndex++];
+    _localSlideshowRetry = Timer(Duration(seconds: seconds), () {
+      _localSlideshowRetry = null;
+      _advanceSlideshow();
+    });
   }
 
   void _updateRedditState() {
