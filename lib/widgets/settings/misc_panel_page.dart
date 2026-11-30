@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flauncher/flauncher_channel.dart';
+
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/providers/layout_backup_service.dart';
 import 'package:path_provider/path_provider.dart';
@@ -103,6 +105,11 @@ class _MiscPanelPageState extends State<MiscPanelPage> {
                 onChanged: (value) => settingsService.setAppHighlightAnimationEnabled(value),
                 title: Text(localizations.appCardHighlightAnimation, style: Theme.of(context).textTheme.bodyMedium),
                 secondary: Icon(Icons.filter_center_focus),
+              ),
+              FocusableSettingsTile(
+                leading: const Icon(Icons.notifications_outlined),
+                title: Text(ru ? 'Уведомления поверх приложений' : 'Notification banners'),
+                onPressed: () => FLauncherChannel.openNotificationOverlaySettings(russian: ru),
               ),
               FocusableSettingsTile(
                 leading: const Icon(Icons.save_outlined),

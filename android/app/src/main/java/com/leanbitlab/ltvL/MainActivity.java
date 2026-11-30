@@ -28,7 +28,10 @@ import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
+import android.app.AlertDialog;
 import android.net.Uri;
+import android.widget.Toast;
+import androidx.core.app.NotificationManagerCompat;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -176,6 +179,10 @@ public class MainActivity extends FlutterActivity {
                 case "launchActivityFromAction" -> result.success(launchActivityFromAction(call.arguments()));
                 case "launchApp" -> result.success(launchApp(call.arguments()));
                 case "openSettings" -> result.success(openSettings());
+                case "openNotificationOverlaySettings" -> {
+                    openNotificationOverlaySettings(Boolean.TRUE.equals(call.arguments()));
+                    result.success(null);
+                }
                 case "installApk" -> result.success(installApk(call.arguments()));
                 case "requestInstallUnknownAppsPermission" -> {
                     requestInstallUnknownAppsPermission();
@@ -767,6 +774,47 @@ public class MainActivity extends FlutterActivity {
                     .setData(Uri.parse("package:" + getPackageName()));
             tryStartActivity(intent);
         }
+    }
+
+    private void openNotificationOverlaySettings(boolean russian) {
+        boolean enabled = NotificationOverlayService.isEnabled(this);
+        String toggle = enabled
+                ? (russian ? "Выключить показ" : "Turn off banners")
+                : (russian ? "Включить показ" : "Turn on banners");
+        String[] actions = {
+                russian ? "Доступ к уведомлениям" : "Notification access",
+                russian ? "Показ поверх приложений" : "Display over apps",
+                toggle
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(russian ? "Уведомления поверх приложений" : "Notification banners")
+                .setItems(actions, (dialog, index) -> {
+                    if (index == 2) {
+                        if (enabled || (Settings.canDrawOverlays(this)
+                                && NotificationManagerCompat.getEnabledListenerPackages(this)
+                                        .contains(getPackageName()))) {
+                            NotificationOverlayService.setEnabled(this, !enabled);
+                        } else {
+                            Toast.makeText(this, russian ? "Сначала выдайте оба разрешения"
+                                    : "Grant both permissions first", Toast.LENGTH_SHORT).show();
+                        }
+                        return;
+                    }
+                    Intent intent = index == 0
+                            ? new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            : new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:" + getPackageName()));
+                    boolean opened = tryStartActivity(intent);
+                    if (!opened && index == 1) {
+                        opened = tryStartActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                    }
+                    if (!opened) {
+                        Toast.makeText(this, russian ? "Экран разрешения недоступен"
+                                : "Permission screen unavailable", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private boolean openAppInfo(String packageName) {
