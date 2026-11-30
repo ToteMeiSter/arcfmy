@@ -574,7 +574,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
           child: Column(
             children: [
               Text(
-                widget.item.title,
+                widget.item.displayTitle,
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -612,7 +612,7 @@ class _WatchNextCardState extends State<_WatchNextCard> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            widget.item.title,
+            widget.item.displayTitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
