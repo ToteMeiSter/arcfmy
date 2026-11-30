@@ -172,6 +172,11 @@ class FLauncherChannel {
         listener(eventMap.cast<String, dynamic>());
       });
 
+  static Stream<void> watchNextChanges() =>
+      const EventChannel('me.efesser.flauncher/event_watch_next')
+          .receiveBroadcastStream()
+          .map<void>((_) {});
+
   // Watch Next / TV Channels API
   Future<bool> checkWatchNextPermission() async =>
       await _methodChannel.invokeMethod('checkWatchNextPermission') ?? false;

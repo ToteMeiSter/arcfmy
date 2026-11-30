@@ -84,6 +84,7 @@ Future<void> main() async {
             );
             return WatchNextService(
               fLauncherChannel,
+              changes: FLauncherChannel.watchNextChanges(),
               settingsService: settingsService,
             );
           },

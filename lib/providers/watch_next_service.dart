@@ -33,6 +33,8 @@ class WatchNextService extends ChangeNotifier {
   List<WatchNextItem> _allRawItems = [];
   List<WatchNextItem> _items = [];
   bool _isLoading = false;
+  bool _pendingProviderRefresh = false;
+  StreamSubscription<void>? _providerChanges;
   bool _hasPermission = false;
   int _activeHeroIndex = 0;
   final Map<String, Uint8List> _posterCache = {};
@@ -106,9 +108,16 @@ class WatchNextService extends ChangeNotifier {
     }
   }
 
-  WatchNextService(this._fLauncherChannel, {SettingsService? settingsService})
-      : _settingsService = settingsService {
+  WatchNextService(
+    this._fLauncherChannel, {
+    SettingsService? settingsService,
+    Stream<void>? changes,
+  }) : _settingsService = settingsService {
     _settingsService?.addListener(_onSettingsChanged);
+    _providerChanges = changes?.listen(
+      (_) => unawaited(_refreshItems(reloadArtwork: true)),
+      onError: (Object error) => debugPrint('WatchNext: TV provider events unavailable: $error'),
+    );
     _init();
   }
 
@@ -129,6 +138,7 @@ class WatchNextService extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _settingsService?.removeListener(_onSettingsChanged);
+    unawaited(_providerChanges?.cancel());
     _refreshTimer?.cancel();
     _posterNotifyDebounce?.cancel();
     _posterRetryTimer?.cancel();
@@ -173,29 +183,35 @@ class WatchNextService extends ChangeNotifier {
     }
   }
 
-  Future<void> refreshItems() async {
-    if (_disposed || _isLoading) return;
+  Future<void> refreshItems() => _refreshItems();
 
-    if (!_hasPermission) {
-      await checkPermission();
-      if (_disposed) return;
-      if (!_hasPermission) {
-        _allRawItems = [];
-        _items = [];
-        notifyListeners();
-        return;
-      }
+  Future<void> _refreshItems({bool reloadArtwork = false}) async {
+    if (_disposed) return;
+    if (_isLoading) {
+      _pendingProviderRefresh = _pendingProviderRefresh || reloadArtwork;
+      return;
     }
 
     _isLoading = true;
     notifyListeners();
 
     try {
+      if (!_hasPermission) {
+        await checkPermission();
+        if (_disposed) return;
+        if (!_hasPermission) {
+          _allRawItems = [];
+          _items = [];
+          return;
+        }
+      }
+
       final results = await _fLauncherChannel.getWatchNextItems();
       if (_disposed) return;
       _allRawItems = results.map((map) => WatchNextItem.fromMap(map)).toList();
+      if (reloadArtwork) _posterRetryCounts.clear();
       _applyFilterAndNotify();
-      unawaited(_preloadInitialPosters());
+      unawaited(_preloadInitialPosters(reloadArtwork: reloadArtwork));
       _scheduleFailedPosterRetry();
     } catch (e) {
       debugPrint('WatchNext: Error loading items: $e');
@@ -203,7 +219,13 @@ class WatchNextService extends ChangeNotifier {
       _items = [];
     } finally {
       _isLoading = false;
-      if (!_disposed) notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+        if (_pendingProviderRefresh) {
+          _pendingProviderRefresh = false;
+          unawaited(_refreshItems(reloadArtwork: true));
+        }
+      }
     }
   }
 
@@ -234,17 +256,17 @@ class WatchNextService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _preloadInitialPosters() {
+  Future<void> _preloadInitialPosters({required bool reloadArtwork}) {
     final pendingUris = _items
         .map((item) => getPosterUriForItem(item))
         .whereType<String>()
-        .where((uri) => !_posterCache.containsKey(uri))
+        .where((uri) => reloadArtwork || !_posterCache.containsKey(uri))
         .toSet()
         .toList(growable: false);
-    return _loadPosterBatch(pendingUris);
+    return _loadPosterBatch(pendingUris, reloadArtwork: reloadArtwork);
   }
 
-  Future<void> _loadPosterBatch(List<String> pendingUris) async {
+  Future<void> _loadPosterBatch(List<String> pendingUris, {bool reloadArtwork = false}) async {
     if (pendingUris.isEmpty) return;
     int nextIndex = 0;
     Future<void> worker() async {
@@ -253,7 +275,7 @@ class WatchNextService extends ChangeNotifier {
         if (uri.startsWith('placeholder://')) {
           ensurePosterLoaded(uri);
         } else {
-          await _loadPosterImage(uri);
+          await _loadPosterImage(uri, reloadArtwork: reloadArtwork);
         }
       }
     }
@@ -287,8 +309,8 @@ class WatchNextService extends ChangeNotifier {
     unawaited(_loadPosterImage(uri));
   }
 
-  Future<void> _loadPosterImage(String uri) async {
-    if (_disposed || _posterCache.containsKey(uri) || _loadingPosters.contains(uri)) {
+  Future<void> _loadPosterImage(String uri, {bool reloadArtwork = false}) async {
+    if (_disposed || (!reloadArtwork && _posterCache.containsKey(uri)) || _loadingPosters.contains(uri)) {
       return;
     }
     _loadingPosters.add(uri);
@@ -327,6 +349,7 @@ class WatchNextService extends ChangeNotifier {
   }
 
   void _handlePosterFailure(String uri) {
+    if (_posterCache.containsKey(uri)) return;
     if (_failedPosters.add(uri)) {
       final needsRefilter = _settingsService?.watchNextHideProgramsWithoutImages ?? false;
       if (needsRefilter) _applyFilterAndNotify();
