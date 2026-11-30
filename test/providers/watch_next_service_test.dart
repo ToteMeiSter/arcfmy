@@ -50,7 +50,7 @@ void main() {
       expect(service.getCachedPoster(poster), replacement);
     } finally {
       service.dispose();
-      await changes.close();
+      unawaited(changes.close());
     }
   });
 
