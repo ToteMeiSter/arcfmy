@@ -71,12 +71,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletionService;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends FlutterActivity {
     private static final int KEYCODE_PROJECTOR_SOURCE = 2001;
@@ -92,7 +97,37 @@ public class MainActivity extends FlutterActivity {
     private static final String TV_INPUT_LOG_TAG = "ArcTvInput";
     private static final String PASSTHROUGH_URI_PREFIX = "content://android.media.tv/passthrough/";
 
+    // A backlog of artwork reads must not delay the program list.
+    private static final ExecutorService WATCH_NEXT_QUERIES = newWatchNextExecutor(1);
+    private static final ExecutorService WATCH_NEXT_ARTWORK = newWatchNextExecutor(2);
+
     private MethodChannel methodChannel;
+
+    private static ExecutorService newWatchNextExecutor(int threads) {
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(
+                threads, threads, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(16));
+        executor.allowCoreThreadTimeOut(true);
+        return executor;
+    }
+
+    private static void readWatchNextInBackground(
+            ExecutorService executor, MethodChannel.Result result, Callable<Object> read) {
+        try {
+            executor.execute(() -> {
+                final Object data;
+                try {
+                    data = read.call();
+                } catch (Exception error) {
+                    android.util.Log.w("MainActivity", "Watch Next read failed", error);
+                    result.error("watch_next_read", "Watch Next read failed", null);
+                    return;
+                }
+                result.success(data);
+            });
+        } catch (RejectedExecutionException error) {
+            result.error("watch_next_busy", "Watch Next read queue is full", null);
+        }
+    }
 
     // singleTask: a repeated HOME press with the launcher on screen arrives here, not in onResume.
     @Override
@@ -208,7 +243,7 @@ public class MainActivity extends FlutterActivity {
                 }
                 case "getWatchNextItems" -> {
                     int limit = call.arguments() != null ? (int) call.arguments() : 10;
-                    result.success(getWatchNextItems(limit));
+                    readWatchNextInBackground(WATCH_NEXT_QUERIES, result, () -> getWatchNextItems(limit));
                 }
                 case "launchWatchNextItem" -> {
                     @SuppressWarnings("unchecked")
@@ -225,7 +260,7 @@ public class MainActivity extends FlutterActivity {
                 case "loadContentUriImage" -> {
                     String contentUri = (String) call.arguments();
                     if (contentUri != null) {
-                        result.success(loadContentUriImage(contentUri));
+                        readWatchNextInBackground(WATCH_NEXT_ARTWORK, result, () -> loadContentUriImage(contentUri));
                     } else {
                         result.success(new byte[0]);
                     }
