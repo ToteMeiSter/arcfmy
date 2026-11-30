@@ -19,6 +19,8 @@
 class WatchNextItem {
   final int id;
   final String title;
+  final String? episodeTitle;
+  final int? playbackPosition;
   final String? description;
   final String? posterUri;
   final String? backdropUri;
@@ -35,6 +37,8 @@ class WatchNextItem {
   WatchNextItem({
     required this.id,
     required this.title,
+    this.episodeTitle,
+    this.playbackPosition,
     this.description,
     this.posterUri,
     this.backdropUri,
@@ -49,6 +53,23 @@ class WatchNextItem {
     this.aspectRatio,
   });
 
+  String get displayTitle {
+    final episode = episodeTitle?.trim();
+    if (episode == null || episode.isEmpty ||
+        title.trim().toLowerCase() == episode.toLowerCase()) {
+      return title;
+    }
+    return '$title · $episode';
+  }
+
+  static int? _progressFromPosition(int? position, int? duration) {
+    if (position == null || duration == null ||
+        position <= 0 || duration <= 0 || position >= duration) {
+      return null;
+    }
+    return (position * 100 / duration).floor().clamp(1, 99).toInt();
+  }
+
   Iterable<String> get imageUris => [backdropUri, posterUri, thumbnailUri]
       .whereType<String>()
       .map((uri) => uri.trim())
@@ -57,17 +78,23 @@ class WatchNextItem {
   bool get hasImage => imageUris.isNotEmpty;
 
   factory WatchNextItem.fromMap(Map<dynamic, dynamic> map) {
+    final position = map['playbackPosition'] as int?;
+    final duration = map['duration'] as int?;
     return WatchNextItem(
       id: map['id'] ?? 0,
       title: map['title'] ?? '',
+      episodeTitle: map['episodeTitle'] as String?,
+      playbackPosition: position,
       description: map['description'],
       posterUri: map['posterUri'],
       backdropUri: map['backdropUri'],
       thumbnailUri: map['thumbnailUri'],
       packageName: map['packageName'],
       contentId: map['contentId'],
-      progressPercent: map['progressPercent'],
-      duration: map['duration'],
+      progressPercent: position == null
+          ? map['progressPercent']
+          : _progressFromPosition(position, duration),
+      duration: duration,
       lastEngagementDate: map['lastEngagementDate'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['lastEngagementDate'])
           : null,
@@ -81,6 +108,8 @@ class WatchNextItem {
     return {
       'id': id,
       'title': title,
+      'episodeTitle': episodeTitle,
+      'playbackPosition': playbackPosition,
       'description': description,
       'posterUri': posterUri,
       'backdropUri': backdropUri,
