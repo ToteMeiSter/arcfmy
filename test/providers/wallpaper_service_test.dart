@@ -32,13 +32,13 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import '../mocks.mocks.dart';
 
 class _LocalSlideshowSettings extends MockSettingsService {
-  _LocalSlideshowSettings(this.localSlideshowDirectory);
+  _LocalSlideshowSettings([this.localSlideshowDirectory = '']);
 
   @override
   final String localSlideshowDirectory;
 
   @override
-  bool get localSlideshowEnabled => true;
+  bool get localSlideshowEnabled => localSlideshowDirectory.isNotEmpty;
 }
 
 MockSettingsService _createSettingsService({
@@ -56,7 +56,7 @@ MockSettingsService _createSettingsService({
   String? redditCurrentAuthor,
   String? redditCurrentSubreddit,
 }) {
-  final s = mock ?? MockSettingsService();
+  final s = mock ?? _LocalSlideshowSettings();
   when(s.timeBasedWallpaperEnabled).thenReturn(timeBasedWallpaperEnabled);
   when(s.unsplashSlideshowEnabled).thenReturn(unsplashSlideshowEnabled);
   when(s.unsplashIntervalMinutes).thenReturn(unsplashIntervalMinutes);

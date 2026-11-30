@@ -158,7 +158,7 @@ void main() async {
     });
 
     test("has defaults for interval and sources", () {
-      expect(settingsService.unsplashIntervalMinutes, 10);
+      expect(settingsService.unsplashIntervalMinutes, 2);
       expect(settingsService.unsplashDaySources, ['nature', 'wallpapers', '3d-renders']);
       expect(settingsService.unsplashNightSources, ['milkyway']);
     });
