@@ -61,6 +61,7 @@ class FLauncherApp extends StatelessWidget
       builder: (context, accentColor, _) {
 
         return MaterialApp(
+      locale: const Locale('ru'),
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         overscroll: false,
       ),
