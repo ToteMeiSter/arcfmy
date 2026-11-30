@@ -1133,8 +1133,9 @@ public class MainActivity extends FlutterActivity {
             return new ArrayList<>();
         }
 
-        List<Map<String, Object>> recommendations = queryHomePrograms(limit, true);
-        return recommendations.isEmpty() ? queryHomePrograms(limit, false) : recommendations;
+        List<Map<String, Object>> programs = queryHomePrograms(limit, true);
+        programs.addAll(queryHomePrograms(limit, false));
+        return programs;
     }
 
     private List<Map<String, Object>> queryHomePrograms(int limit, boolean preview) {
@@ -1254,7 +1255,7 @@ public class MainActivity extends FlutterActivity {
         }
 
         android.util.Log.d("MainActivity", (preview ? "PreviewPrograms" : "WatchNextPrograms") + ": count=" + items.size());
-        return preview ? items : items.subList(0, Math.min(items.size(), limit));
+        return items;
     }
 
     private boolean launchWatchNextItem(String packageName, String contentId, String action) {

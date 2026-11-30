@@ -276,11 +276,19 @@ class WatchNextService extends ChangeNotifier {
       return true;
     }).toList();
 
-    // Android tags PreviewPrograms with negative IDs. The fallback Watch Next
-    // history keeps its original order by last engagement time.
-    final recommendations = filtered.isNotEmpty && filtered.first.id < 0;
-    final ordered = recommendations ? _mixedRecommendations(filtered) : filtered;
-    final limit = maxItems > 0 ? maxItems : (recommendations ? 50 : filtered.length);
+    // Android assigns negative IDs to PreviewPrograms. Supplement the
+    // recommendation row with history only for apps missing after filtering.
+    final recommendations = filtered.where((item) => item.id < 0).toList();
+    Iterable<WatchNextItem> ordered = filtered;
+    if (recommendations.isNotEmpty) {
+      final recommendedApps = recommendations.map((item) => item.packageName).toSet();
+      ordered = _mixedRecommendations([
+        ...recommendations,
+        ...filtered.where((item) => item.id >= 0 &&
+            !recommendedApps.contains(item.packageName)),
+      ]);
+    }
+    final limit = maxItems > 0 ? maxItems : 50;
     final activeId = activeHeroItem?.id;
     _items = ordered.take(limit).toList();
     final activeIndex = _items.indexWhere((item) => item.id == activeId);

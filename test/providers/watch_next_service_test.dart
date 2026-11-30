@@ -37,6 +37,24 @@ void main() {
     }
   });
 
+  testWidgets('uses watch history only for sources without recommendations', (tester) async {
+    final channel = MockFLauncherChannel();
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    when(channel.getWatchNextItems()).thenAnswer((_) async => [
+      {'id': -1, 'title': 'Recommendation A', 'packageName': 'app.a'},
+      {'id': 1, 'title': 'History A', 'packageName': 'app.a'},
+      {'id': 2, 'title': 'History B', 'packageName': 'app.b'},
+      {'id': 3, 'title': 'History C', 'packageName': 'app.c'},
+    ]);
+    final service = WatchNextService(channel);
+    try {
+      await tester.pump();
+      expect(service.items.map((item) => item.id).toSet(), {-1, 2, 3});
+    } finally {
+      service.dispose();
+    }
+  });
+
   testWidgets('queues provider events and keeps artwork until it is replaced', (tester) async {
     final changes = StreamController<void>();
     final channel = MockFLauncherChannel();
