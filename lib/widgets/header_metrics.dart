@@ -270,14 +270,18 @@ class _HeaderMetricsState extends State<HeaderMetrics>
       // of dropping it to the root.
       if (!_weatherFocus.previousFocus()) _weatherFocus.nextFocus();
     }
+    // The date tile that follows is a focus ring: it adds 6 px of its own
+    // after a text, and 6 px on each side after another ring. The visible
+    // gap stays 16 px.
+    final afterText = HeaderStyle.gap - (settings.showDateInStatusBar ? 6 : 0);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showWeather)
-          _buildWeather(context, settings, _weather!),
+          _buildWeather(context, settings, _weather!, afterText - 6),
         if (settings.showCpuInStatusBar && _cpuPercent != null) ...[
           Text('CPU $_cpuPercent%', style: HeaderStyle.text),
-          const SizedBox(width: HeaderStyle.gap),
+          SizedBox(width: afterText),
         ],
       ],
     );
@@ -288,6 +292,7 @@ class _HeaderMetricsState extends State<HeaderMetrics>
     BuildContext context,
     SettingsService settings,
     WeatherData weather,
+    double gapAfterRing,
   ) {
     final city = _city ?? settings.weatherCity;
     final fahrenheit = settings.weatherFahrenheit;
@@ -336,8 +341,8 @@ class _HeaderMetricsState extends State<HeaderMetrics>
             ],
           ),
         ),
-        // The focus ring adds 6 px on its right: visible gap stays 16 px.
-        const SizedBox(width: HeaderStyle.gap - 6),
+        // The focus ring adds 6 px on its right: the visible gap stays 16 px.
+        SizedBox(width: gapAfterRing),
       ],
     );
   }

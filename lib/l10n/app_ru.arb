@@ -277,5 +277,6 @@
     "wallpaperBuiltInGallery": "Встроенный каталог",
     "wallpaperCustomFolder": "Своя папка",
     "wallpaperFolderPath": "Путь к папке",
-    "wallpaperFolderUnreadable": "Не удалось открыть папку. Проверьте путь и разрешения."
+    "wallpaperFolderUnreadable": "Не удалось открыть папку. Проверьте путь и разрешения.",
+    "calendar": "Календарь"
 }

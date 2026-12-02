@@ -890,4 +890,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get weatherClose => 'Close';
+
+  @override
+  String get calendar => '日历';
 }

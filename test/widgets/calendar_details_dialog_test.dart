@@ -1,0 +1,507 @@
+import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:flauncher/widgets/calendar_details_dialog.dart';
+import 'package:flauncher/widgets/header_panel_dialog.dart';
+import 'package:flauncher/widgets/weather_data.dart';
+import 'package:flauncher/widgets/weather_details_dialog.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'weather_fixture.dart';
+
+/// Theme of the Arc app (FLauncherApp) as far as the panels use it.
+ThemeData arcTheme() => ThemeData(
+  useMaterial3: true,
+  brightness: Brightness.dark,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: const Color(0xFF6750A4),
+    brightness: Brightness.dark,
+    primary: const Color(0xFF6750A4),
+    secondary: const Color(0xFF6750A4),
+    surface: const Color(0xFF1E1E1E),
+  ),
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      foregroundColor: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+    ),
+  ),
+  typography: Typography.material2018(),
+);
+
+/// The panel itself: the Dialog widget spans the route area, the FittedBox
+/// is the panel.
+Finder panelOf(Type dialog) =>
+    find.descendant(of: find.byType(dialog), matching: find.byType(FittedBox));
+
+/// Height the weather content needs on its own, without the standard minimum.
+double weatherContentHeight(WidgetTester tester) {
+  final body = tester
+      .widget<HeaderPanelBody>(find.byType(HeaderPanelBody))
+      .child;
+  final flex = tester.renderObject(find.byWidget(body)) as RenderFlex;
+  var height = 0.0;
+  RenderBox? child = flex.firstChild;
+  while (child != null) {
+    height += child.size.height;
+    child = flex.childAfter(child);
+  }
+  return height;
+}
+
+void main() {
+  const monday = DateTime.monday;
+  const ru = Locale('ru');
+
+  group('monthWeeks', () {
+    test('December 2026 from Monday: the first week starts on Tuesday', () {
+      final weeks = monthWeeks(DateTime(2026, 12, 17), firstDayOfWeek: monday);
+
+      expect(weeks.first, [null, 1, 2, 3, 4, 5, 6]);
+      expect(weeks.last, [28, 29, 30, 31, null, null, null]);
+      expect([
+        for (final week in weeks) ...week.whereType<int>(),
+      ], List.generate(31, (i) => i + 1));
+    });
+
+    test('the first day of the week moves the whole grid', () {
+      final sunday = monthWeeks(
+        DateTime(2026, 12),
+        firstDayOfWeek: DateTime.sunday,
+      );
+      final saturday = monthWeeks(
+        DateTime(2026, 12),
+        firstDayOfWeek: DateTime.saturday,
+      );
+
+      // 1 December 2026 is a Tuesday.
+      expect(sunday.first, [null, null, 1, 2, 3, 4, 5]);
+      expect(saturday.first, [null, null, null, 1, 2, 3, 4]);
+    });
+
+    test('February: 29 days in a leap year, 28 in a common one', () {
+      List<int> days(int year) => [
+        for (final week in monthWeeks(
+          DateTime(year, 2),
+          firstDayOfWeek: monday,
+        ))
+          ...week.whereType<int>(),
+      ];
+
+      expect(days(2024), List.generate(29, (i) => i + 1));
+      expect(days(2026), List.generate(28, (i) => i + 1));
+    });
+
+    test('every month: 4 to 6 weeks of 7 cells, days 1…N in order', () {
+      for (var year = 2024; year <= 2030; year++) {
+        for (var month = 1; month <= 12; month++) {
+          for (final first in [monday, DateTime.saturday, DateTime.sunday]) {
+            final reason = '$year-$month from $first';
+            final weeks = monthWeeks(
+              DateTime(year, month),
+              firstDayOfWeek: first,
+            );
+            final cells = [for (final week in weeks) ...week];
+            final days = cells.whereType<int>().toList();
+
+            expect(weeks.length, inInclusiveRange(4, 6), reason: reason);
+            expect(
+              weeks.every((week) => week.length == 7),
+              isTrue,
+              reason: reason,
+            );
+            expect(
+              days,
+              List.generate(DateTime(year, month + 1, 0).day, (i) => i + 1),
+              reason: reason,
+            );
+            // Days outside the month are only at the ends of the grid.
+            expect(
+              cells.sublist(cells.indexOf(1), cells.indexOf(days.last) + 1),
+              days,
+              reason: reason,
+            );
+          }
+        }
+      }
+    });
+  });
+
+  group('CalendarDetailsDialog', () {
+    Future<void> open(
+      WidgetTester tester, {
+      DateTime? now,
+      Locale? locale,
+      Size size = const Size(1920, 1080),
+      ThemeData? theme,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        // A new app per call: a dialog opened before does not survive.
+        MaterialApp(
+          key: UniqueKey(),
+          theme: theme,
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => CalendarDetailsDialog(now: now),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    Finder day(int number) => find.text('$number');
+
+    /// Centre line of every row of day numbers.
+    Set<double> dayRows(WidgetTester tester) => {
+      for (final element in tester.elementList(
+        find.descendant(
+          of: find.byType(CalendarDetailsDialog),
+          matching: find.byType(Text),
+        ),
+      ))
+        if (int.tryParse((element.widget as Text).data ?? '') != null)
+          tester.getCenter(find.byWidget(element.widget)).dy,
+    };
+
+    testWidgets('Russian: month name, week from Monday, every day once', (
+      tester,
+    ) async {
+      await open(tester, now: DateTime(2026, 12, 17), locale: ru);
+
+      expect(find.text('Календарь'), findsOneWidget);
+      expect(find.text('Декабрь 2026 г.'), findsOneWidget);
+      final weekDays = [
+        for (final name in ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'])
+          tester.getCenter(find.text(name)),
+      ];
+      expect({for (final center in weekDays) center.dy}, hasLength(1));
+      final xs = [for (final center in weekDays) center.dx];
+      expect(xs, orderedEquals([...xs]..sort()));
+      for (var number = 1; number <= 31; number++) {
+        expect(day(number), findsOneWidget);
+      }
+    });
+
+    testWidgets('the first day of the month sits under its weekday', (
+      tester,
+    ) async {
+      // 1 December 2026 is a Tuesday.
+      await open(tester, now: DateTime(2026, 12, 17), locale: ru);
+      expect(tester.getCenter(day(1)).dx, tester.getCenter(find.text('Вт')).dx);
+      expect(
+        tester.getCenter(day(31)).dx,
+        tester.getCenter(find.text('Чт')).dx,
+      );
+      expect(tester.getCenter(day(1)).dy, tester.getCenter(day(6)).dy);
+
+      // English weeks start on Sunday.
+      await open(tester, now: DateTime(2026, 12, 17));
+      expect(find.text('December 2026'), findsOneWidget);
+      final xs = [
+        for (final name in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])
+          tester.getCenter(find.text(name)).dx,
+      ];
+      expect(xs, orderedEquals([...xs]..sort()));
+      expect(
+        tester.getCenter(day(1)).dx,
+        tester.getCenter(find.text('Tue')).dx,
+      );
+    });
+
+    testWidgets('today is highlighted, the other days are not', (tester) async {
+      await open(tester, now: DateTime(2026, 12, 17), locale: ru);
+      final scheme = Theme.of(
+        tester.element(find.byType(CalendarDetailsDialog)),
+      ).colorScheme;
+
+      final today = find.byKey(const Key('calendar_today'));
+      expect(today, findsOneWidget);
+      expect(find.descendant(of: today, matching: day(17)), findsOneWidget);
+      final circle =
+          tester.widget<Container>(today).decoration as BoxDecoration;
+      expect(circle.color, scheme.primary);
+      expect(circle.shape, BoxShape.circle);
+      final text = tester.widget<Text>(
+        find.descendant(of: today, matching: find.byType(Text)),
+      );
+      expect(text.style?.color, scheme.onPrimary);
+      expect(text.style?.fontWeight, FontWeight.w700);
+      final other = tester.widget<Text>(day(16)).style!;
+      expect(other.color, isNot(scheme.onPrimary));
+      expect(other.fontWeight, isNot(FontWeight.w700));
+    });
+
+    testWidgets('February of a leap year has 29 days', (tester) async {
+      await open(tester, now: DateTime(2024, 2, 10), locale: ru);
+      expect(find.text('Февраль 2024 г.'), findsOneWidget);
+      expect(day(29), findsOneWidget);
+
+      await open(tester, now: DateTime(2026, 2, 10), locale: ru);
+      expect(find.text('Февраль 2026 г.'), findsOneWidget);
+      expect(day(29), findsNothing);
+      expect(day(28), findsOneWidget);
+    });
+
+    testWidgets('the weeks share the body: no empty row, same panel size', (
+      tester,
+    ) async {
+      // February 2026 needs 5 weeks from Monday, August 2026 needs 6.
+      await open(
+        tester,
+        now: DateTime(2026, 2, 10),
+        locale: ru,
+        size: const Size(960, 540),
+      );
+      final february = dayRows(tester).toList()..sort();
+      final fiveWeeks = tester.getRect(panelOf(CalendarDetailsDialog));
+
+      await open(
+        tester,
+        now: DateTime(2026, 8, 10),
+        locale: ru,
+        size: const Size(960, 540),
+      );
+      final august = dayRows(tester).toList()..sort();
+      final sixWeeks = tester.getRect(panelOf(CalendarDetailsDialog));
+
+      expect(february, hasLength(5));
+      expect(august, hasLength(6));
+      expect(sixWeeks, fiveWeeks);
+      List<double> pitches(List<double> rows) => [
+        for (var i = 1; i < rows.length; i++) rows[i] - rows[i - 1],
+      ];
+      // Inside a month the weeks are evenly spaced.
+      for (final rows in [february, august]) {
+        for (final pitch in pitches(rows)) {
+          expect(pitch, closeTo(pitches(rows).first, 0.01));
+        }
+      }
+      expect(pitches(february).first, greaterThan(pitches(august).first));
+      // The last week ends at the bottom of the body: 6 px above «Close».
+      final close = tester.getRect(
+        find.descendant(
+          of: find.byType(CalendarDetailsDialog),
+          matching: find.byType(TextButton),
+        ),
+      );
+      for (final rows in [february, august]) {
+        expect(
+          rows.last + pitches(rows).first / 2,
+          closeTo(close.top - 6, 0.5),
+        );
+      }
+    });
+
+    testWidgets('«Close» is focused on open; OK closes', (tester) async {
+      await open(tester, now: DateTime(2026, 12, 17), locale: ru);
+      final closeElement = find
+          .descendant(
+            of: find.byType(CalendarDetailsDialog),
+            matching: find.byType(TextButton),
+          )
+          .evaluate()
+          .single;
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<TextButton>(),
+        same(closeElement.widget),
+        reason: 'primary focus sits inside the Close button',
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.select);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CalendarDetailsDialog), findsNothing);
+    });
+
+    testWidgets('BACK closes the panel', (tester) async {
+      await open(tester, now: DateTime(2026, 12, 17), locale: ru);
+      expect(find.byType(CalendarDetailsDialog), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CalendarDetailsDialog), findsNothing);
+    });
+
+    // Logical sizes (px / density): TCL G07 1920x1080 @320 = 960x540 (the
+    // tightest), projector 1920x1080 @240 = 1280x720.
+    for (final (device, size) in const [
+      ('tcl', Size(960, 540)),
+      ('projector', Size(1280, 720)),
+      ('fullHD', Size(1920, 1080)),
+    ]) {
+      testWidgets('fits $device $size without overflow or scrolling', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          now: DateTime(2026, 8, 10),
+          locale: ru,
+          size: size,
+          theme: arcTheme(),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(Scrollable), findsNothing);
+        final rect = tester.getRect(panelOf(CalendarDetailsDialog));
+        expect(rect.top, greaterThanOrEqualTo(kToolbarHeight));
+        expect(rect.bottom, lessThanOrEqualTo(size.height));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(size.width));
+        expect(
+          FocusManager.instance.primaryFocus!.context!
+              .findAncestorWidgetOfExactType<TextButton>(),
+          isNotNull,
+        );
+        // ignore: avoid_print
+        print(
+          'PANEL calendar $device ${size.width.toInt()}x${size.height.toInt()}: '
+          '${rect.width.toStringAsFixed(1)}x${rect.height.toStringAsFixed(1)} '
+          'top=${rect.top.toStringAsFixed(1)}',
+        );
+      });
+    }
+
+    Future<void> pumpPanels(
+      WidgetTester tester, {
+      required Size size,
+      ThemeData? theme,
+    }) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Column(
+              children: [
+                TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => WeatherDetailsDialog(
+                      city: 'Казань',
+                      data: WeatherData.fromJson(weatherFixture()),
+                    ),
+                  ),
+                  child: const Text('weather'),
+                ),
+                TextButton(
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) =>
+                        CalendarDetailsDialog(now: DateTime(2026, 12, 17)),
+                  ),
+                  child: const Text('calendar'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Both panels in one test, under the same constraints: the test theme
+    // and the Arc theme (Material 2018 text), the tightest and the projector
+    // screen.
+    //
+    // Text scale 0.6: the test font is a square per glyph, twice as wide as
+    // Roboto. At 1.0 the weather line «24° … 30°» does not fit its column
+    // and wraps, which it never does on a device.
+    for (final (themeName, theme) in <(String, ThemeData?)>[
+      ('test theme', null),
+      ('Arc theme', arcTheme()),
+    ]) {
+      for (final (device, size) in const [
+        ('tcl', Size(960, 540)),
+        ('projector', Size(1280, 720)),
+      ]) {
+        testWidgets('same rectangle as the weather panel with loaded data: '
+            '$themeName, $device', (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = 0.6;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await pumpPanels(tester, size: size, theme: theme);
+
+          await tester.tap(find.text('weather'));
+          await tester.pumpAndSettle();
+          final weather = tester.getRect(panelOf(WeatherDetailsDialog));
+          final content = weatherContentHeight(tester);
+          expect(
+            content,
+            lessThanOrEqualTo(HeaderPanel.bodyHeight),
+            reason: 'the weather content fits the standard body height',
+          );
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+          expect(find.byType(WeatherDetailsDialog), findsNothing);
+
+          await tester.tap(find.text('calendar'));
+          await tester.pumpAndSettle();
+          final calendar = tester.getRect(panelOf(CalendarDetailsDialog));
+
+          expect(calendar, weather);
+          expect(
+            calendar.width,
+            HeaderPanel.bodyWidth(HeaderPanel.fullColumns) +
+                HeaderPanel.padding * 2,
+          );
+          // ignore: avoid_print
+          print(
+            'PANELS $themeName $device: weather '
+            '${weather.width.toStringAsFixed(2)}x${weather.height.toStringAsFixed(2)} '
+            'at ${weather.topLeft}; calendar '
+            '${calendar.width.toStringAsFixed(2)}x${calendar.height.toStringAsFixed(2)}; '
+            'weather content ${content.toStringAsFixed(2)} of '
+            '${HeaderPanel.bodyHeight}',
+          );
+        });
+      }
+    }
+
+    testWidgets('weather content taller than the standard body: the weather '
+        'panel grows, the calendar keeps its size, widths stay equal', (
+      tester,
+    ) async {
+      await pumpPanels(tester, size: const Size(960, 540));
+
+      await tester.tap(find.text('weather'));
+      await tester.pumpAndSettle();
+      final weather = tester.getRect(panelOf(WeatherDetailsDialog));
+      final content = weatherContentHeight(tester);
+      expect(content, greaterThan(HeaderPanel.bodyHeight));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('calendar'));
+      await tester.pumpAndSettle();
+      final calendar = tester.getRect(panelOf(CalendarDetailsDialog));
+
+      expect(calendar.width, weather.width);
+      expect(
+        weather.height - calendar.height,
+        closeTo(content - HeaderPanel.bodyHeight, 0.5),
+      );
+      // ignore: avoid_print
+      print(
+        'PANELS tall weather content: weather ${weather.height} vs '
+        'calendar ${calendar.height}, content $content',
+      );
+    });
+  });
+}

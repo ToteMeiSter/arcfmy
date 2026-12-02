@@ -278,5 +278,6 @@
     "wallpaperBuiltInGallery": "内置图库",
     "wallpaperCustomFolder": "自定义文件夹",
     "wallpaperFolderPath": "文件夹路径",
-    "wallpaperFolderUnreadable": "无法读取此文件夹。请检查路径和访问权限。"
+    "wallpaperFolderUnreadable": "无法读取此文件夹。请检查路径和访问权限。",
+    "calendar": "日历"
 }
