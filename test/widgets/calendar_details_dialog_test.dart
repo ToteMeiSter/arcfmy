@@ -305,6 +305,36 @@ void main() {
       }
     });
 
+    testWidgets('large text: the month name does not run into the week days', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(
+        tester,
+        now: DateTime(2026, 8, 10),
+        locale: ru,
+        size: const Size(960, 540),
+        theme: arcTheme(),
+      );
+
+      expect(tester.takeException(), isNull);
+      final month = tester.getRect(find.text('Август 2026 г.'));
+      final weekDays = tester.getRect(find.text('Пн'));
+      expect(month.bottom, lessThanOrEqualTo(weekDays.top));
+      final close = tester.getRect(
+        find.descendant(
+          of: find.byType(CalendarDetailsDialog),
+          matching: find.byType(TextButton),
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('calendar_today'))).bottom,
+        lessThanOrEqualTo(close.top),
+      );
+      expect(dayRows(tester), hasLength(6));
+    });
+
     testWidgets('«Close» is focused on open; OK closes', (tester) async {
       await open(tester, now: DateTime(2026, 12, 17), locale: ru);
       final closeElement = find

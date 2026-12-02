@@ -270,18 +270,23 @@ class _HeaderMetricsState extends State<HeaderMetrics>
       // of dropping it to the root.
       if (!_weatherFocus.previousFocus()) _weatherFocus.nextFocus();
     }
-    // The date tile that follows is a focus ring: it adds 6 px of its own
-    // after a text, and 6 px on each side after another ring. The visible
-    // gap stays 16 px.
-    final afterText = HeaderStyle.gap - (settings.showDateInStatusBar ? 6 : 0);
+    // The date tile is a focus ring: it adds 6 px of its own after a text,
+    // and 6 px on each side after another ring. The visible gap between the
+    // header elements stays 16 px.
+    final dateShown = settings.showDateInStatusBar;
+    final showCpu = settings.showCpuInStatusBar && _cpuPercent != null;
+    // After the weather ring come the CPU text, or the date ring without CPU.
+    final afterWeather =
+        HeaderStyle.gap - 6 - (dateShown && !showCpu ? 6 : 0);
+    final afterCpu = HeaderStyle.gap - (dateShown ? 6 : 0);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         if (showWeather)
-          _buildWeather(context, settings, _weather!, afterText - 6),
-        if (settings.showCpuInStatusBar && _cpuPercent != null) ...[
+          _buildWeather(context, settings, _weather!, afterWeather),
+        if (showCpu) ...[
           Text('CPU $_cpuPercent%', style: HeaderStyle.text),
-          SizedBox(width: afterText),
+          SizedBox(width: afterCpu),
         ],
       ],
     );

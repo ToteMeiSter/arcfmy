@@ -31,9 +31,10 @@ class CalendarDetailsDialog extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // The month name stands where the weather shows its temperature.
-            SizedBox(
-              height: 32,
+            // The month name stands where the weather shows its temperature
+            // (a 32 px icon), and gets taller with large text.
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 32),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(

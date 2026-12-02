@@ -7,6 +7,7 @@ import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/widgets/app_bar_focus_ring.dart';
 import 'package:flauncher/widgets/calendar_details_dialog.dart';
 import 'package:flauncher/widgets/focus_aware_app_bar.dart';
+import 'package:flauncher/widgets/header_metrics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -229,5 +230,54 @@ void main() {
     await settings.setShowDateInStatusBar(true);
     await tester.pumpAndSettle();
     expect(dateTile(), findsOneWidget);
+  });
+
+  testWidgets('weather → CPU: the gap stays 16 px when the date is shown', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'show_date_in_status_bar': true,
+      'show_weather_in_status_bar': true,
+    });
+    settings = SettingsService(
+      (await tester.runAsync(SharedPreferences.getInstance))!,
+    );
+    var reads = 0;
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<SettingsService>.value(value: settings),
+          ChangeNotifierProvider<NetworkService>.value(value: _FakeNetwork()),
+        ],
+        child: MaterialApp(
+          theme: arcTheme(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: HeaderMetrics(
+                readCpuStat: () async => reads++ == 0
+                    ? 'cpu  100 0 0 100 0 0 0 0 0 0'
+                    : 'cpu  150 0 0 100 0 0 0 0 0 0',
+                httpClient: MockClient(
+                  (_) async => http.Response(weatherFixtureJson(), 200),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    final weather = tester.getRect(find.text('Казань 27°'));
+    final cpu = tester.getRect(find.text('CPU 100%'));
+    expect(
+      cpu.left - weather.right,
+      moreOrLessEquals(HeaderStyle.gap, epsilon: 0.5),
+    );
   });
 }
