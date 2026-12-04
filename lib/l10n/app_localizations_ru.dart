@@ -907,4 +907,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get weatherClose => 'Закрыть';
+
+  @override
+  String get calendar => 'Календарь';
 }

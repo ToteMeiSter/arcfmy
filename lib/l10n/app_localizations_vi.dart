@@ -913,4 +913,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get weatherClose => 'Đóng';
+
+  @override
+  String get calendar => 'Lịch';
 }

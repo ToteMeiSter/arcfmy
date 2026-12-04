@@ -234,5 +234,6 @@
     "wallpaperBuiltInGallery": "Yerleşik galeri",
     "wallpaperCustomFolder": "Özel klasör",
     "wallpaperFolderPath": "Klasör yolu",
-    "wallpaperFolderUnreadable": "Bu klasör okunamıyor. Yolu ve izinleri kontrol edin."
+    "wallpaperFolderUnreadable": "Bu klasör okunamıyor. Yolu ve izinleri kontrol edin.",
+    "calendar": "Takvim"
 }

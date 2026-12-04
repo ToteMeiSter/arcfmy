@@ -909,4 +909,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get weatherClose => 'Kapat';
+
+  @override
+  String get calendar => 'Takvim';
 }

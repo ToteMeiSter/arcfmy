@@ -278,5 +278,6 @@
     "wallpaperBuiltInGallery": "Thư viện tích hợp",
     "wallpaperCustomFolder": "Thư mục riêng",
     "wallpaperFolderPath": "Đường dẫn thư mục",
-    "wallpaperFolderUnreadable": "Không thể đọc thư mục này. Hãy kiểm tra đường dẫn và quyền truy cập."
+    "wallpaperFolderUnreadable": "Không thể đọc thư mục này. Hãy kiểm tra đường dẫn và quyền truy cập.",
+    "calendar": "Lịch"
 }

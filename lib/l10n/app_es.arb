@@ -291,5 +291,6 @@
     "wallpaperBuiltInGallery": "Galería integrada",
     "wallpaperCustomFolder": "Carpeta personalizada",
     "wallpaperFolderPath": "Ruta de la carpeta",
-    "wallpaperFolderUnreadable": "No se puede leer esta carpeta. Comprueba la ruta y los permisos."
+    "wallpaperFolderUnreadable": "No se puede leer esta carpeta. Comprueba la ruta y los permisos.",
+    "calendar": "Calendario"
 }

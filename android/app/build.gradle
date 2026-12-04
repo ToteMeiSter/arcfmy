@@ -58,8 +58,8 @@ android {
         compileSdk 36
         minSdkVersion flutter.minSdkVersion
         targetSdk 35
-        versionCode 4153
-        versionName "1.2.2-mgd.25"
+        versionCode 4155
+        versionName "1.2.2-mgd.26-rc.2"
     }
 
     signingConfigs {

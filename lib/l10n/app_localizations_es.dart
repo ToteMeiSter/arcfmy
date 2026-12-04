@@ -915,4 +915,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get weatherClose => 'Cerrar';
+
+  @override
+  String get calendar => 'Calendario';
 }

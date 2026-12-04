@@ -2,14 +2,16 @@ import 'dart:math' as math;
 
 import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/widgets/focus_aware_app_bar.dart';
+import 'package:flauncher/widgets/header_panel_dialog.dart';
 import 'package:flauncher/widgets/weather_data.dart';
 import 'package:flutter/material.dart';
 
 /// Detailed weather from the data the header already fetched. It makes no
-/// network request. Everything fits the screen without scrolling; «Close» is
-/// focused on open. BACK closes (HOME closes it through the root navigator in
-/// FLauncher).
-class WeatherDetailsDialog extends StatefulWidget {
+/// network request. The panel is a [HeaderPanelDialog]: the same rectangle as
+/// the calendar panel, everything fits the screen without scrolling, «Close»
+/// is focused on open. BACK closes (HOME closes it through the root navigator
+/// in FLauncher).
+class WeatherDetailsDialog extends StatelessWidget {
   const WeatherDetailsDialog({
     super.key,
     required this.city,
@@ -26,90 +28,30 @@ class WeatherDetailsDialog extends StatefulWidget {
   final bool windKmh;
 
   @override
-  State<WeatherDetailsDialog> createState() => _WeatherDetailsDialogState();
-}
-
-class _WeatherDetailsDialogState extends State<WeatherDetailsDialog> {
-  @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final primary = Theme.of(context).colorScheme.primary;
-    final theme = Theme.of(context);
-    final data = widget.data;
-    final bodyWidth = _bodyWidth(data);
-    // The panel starts below the header bar (status bar + toolbar), so it
-    // never covers the header.
-    final top = MediaQuery.paddingOf(context).top + kToolbarHeight + 8;
-    // No scrolling on a TV: the whole panel is scaled down to the screen
-    // (MediaQuery size and text scale) instead of being cut or scrolled.
-    return Dialog(
-      insetPadding: EdgeInsets.fromLTRB(12, top, 12, 12),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: SizedBox(
-            width: bodyWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.weatherDetailsTitle(widget.city),
-                  style: theme.textTheme.titleMedium,
-                ),
-                const SizedBox(height: 6),
-                if (data == null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(l.weatherNoData),
-                  )
-                else
-                  _Body(
-                    data: data,
-                    fahrenheit: widget.fahrenheit,
-                    windKmh: widget.windKmh,
-                    width: bodyWidth,
-                  ),
-                const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    autofocus: true,
-                    onPressed: () => Navigator.pop(context),
-                    style: ButtonStyle(
-                      backgroundColor: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? primary.withValues(alpha: 0.25)
-                            : null,
-                      ),
-                      side: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? BorderSide(color: primary, width: 2)
-                            : null,
-                      ),
-                    ),
-                    child: Text(l.weatherClose),
-                  ),
-                ),
-              ],
+    final data = this.data;
+    // The content is as wide as the longer of the two rows (hours and days),
+    // so there is no empty strip on the right.
+    final columns = math.max(data?.hourly.length ?? 0, data?.daily.length ?? 0);
+    return HeaderPanelDialog(
+      title: l.weatherDetailsTitle(city),
+      columns: columns,
+      body: data == null
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(l.weatherNoData),
+            )
+          : HeaderPanelBody(
+              child: _Body(
+                data: data,
+                fahrenheit: fahrenheit,
+                windKmh: windKmh,
+                width: HeaderPanel.bodyWidth(columns),
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
-}
-
-/// One width for every forecast column (hours and days). The content is as
-/// wide as the longer of the two rows, so there is no empty strip on the right.
-const double _columnWidth = 66;
-
-double _bodyWidth(WeatherData? data) {
-  final slots = data == null
-      ? 6
-      : math.max(6, math.max(data.hourly.length, data.daily.length));
-  return _columnWidth * slots;
 }
 
 /// One forecast column: label (hour or date), icon, then text lines. Hours
@@ -127,7 +69,7 @@ class _ForecastColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: _columnWidth,
+    width: HeaderPanel.columnWidth,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -247,7 +189,11 @@ class _Body extends StatelessWidget {
       ),
     );
 
+    // The body is at least the standard height: the free space goes between
+    // the blocks, so there is no empty strip at the bottom.
     return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(

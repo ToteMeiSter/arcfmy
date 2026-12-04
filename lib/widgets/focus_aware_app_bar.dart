@@ -1,11 +1,14 @@
+import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/widgets/settings/settings_panel.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 import '../providers/launcher_state.dart';
 import '../providers/network_service.dart';
 import '../providers/settings_service.dart';
 import 'app_bar_focus_ring.dart';
+import 'calendar_details_dialog.dart';
 import 'daily_wifi_usage_widget.dart';
 import 'date_time_widget.dart';
 import 'header_metrics.dart';
@@ -33,7 +36,10 @@ abstract final class HeaderStyle {
 }
 
 class FocusAwareAppBar extends StatefulWidget implements PreferredSizeWidget {
-  const FocusAwareAppBar({Key? key}) : super(key: key);
+  const FocusAwareAppBar({Key? key, this.weatherHttpClient}) : super(key: key);
+
+  /// The weather request goes through this client; tests substitute a fake.
+  final http.Client? weatherHttpClient;
 
   @override
   State<StatefulWidget> createState() {
@@ -47,16 +53,19 @@ class FocusAwareAppBar extends StatefulWidget implements PreferredSizeWidget {
 class FocusAwareAppBarState extends State<FocusAwareAppBar> {
   bool focused = false;
   late FocusNode _settingsFocusNode;
+  late FocusNode _dateFocusNode;
 
   @override
   void initState() {
     super.initState();
     _settingsFocusNode = FocusNode();
+    _dateFocusNode = FocusNode();
   }
 
   @override
   void dispose() {
     _settingsFocusNode.dispose();
+    _dateFocusNode.dispose();
     super.dispose();
   }
 
@@ -191,19 +200,30 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar> {
                       return Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const HeaderMetrics(),
-                          // Date
+                          HeaderMetrics(httpClient: widget.weatherHttpClient),
+                          // Date: OK opens the calendar.
                           if (dateTimeSettings.showDateInStatusBar)
-                            DateTimeWidget(
-                              dateTimeSettings.dateFormat,
-                              key: const Key("statusbar_date"),
-                              updateInterval: const Duration(minutes: 1),
-                              textStyle: HeaderStyle.text,
+                            AppBarFocusRing(
+                              focusNode: _dateFocusNode,
+                              semanticLabel:
+                                  AppLocalizations.of(context)!.calendar,
+                              onPressed: () => showDialog<void>(
+                                context: context,
+                                builder: (_) => const CalendarDetailsDialog(),
+                              ),
+                              child: DateTimeWidget(
+                                dateTimeSettings.dateFormat,
+                                key: const Key("statusbar_date"),
+                                updateInterval: const Duration(minutes: 1),
+                                textStyle: HeaderStyle.text,
+                              ),
                             ),
 
+                          // The focus ring adds 6 px on its right: visible gap
+                          // stays 16 px.
                           if (dateTimeSettings.showDateInStatusBar &&
                               dateTimeSettings.showTimeInStatusBar)
-                            const SizedBox(width: HeaderStyle.gap),
+                            const SizedBox(width: HeaderStyle.gap - 6),
 
                           // Clock: same style as the rest of the header.
                           if (dateTimeSettings.showTimeInStatusBar)
