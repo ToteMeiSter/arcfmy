@@ -732,10 +732,13 @@ public class MainActivity extends FlutterActivity {
     // tile can open HDMI instead of the tuner. The boolean extra below is the firmware's
     // own "switch to tuner" key: com.mediatek.wwtv.tvcenter's com.mitv.livetv.tv.MainActivity
     // reads it as INTENT_GOTO_TV and calls tuneToDefaultChannel (proven on a MiTV-MOOQ1
-    // device). Keyed by package, manufacturer and model: other Xiaomi models and MediaTek
-    // firmware of other vendors are unaffected.
+    // device). Keyed by the exact package and by full manufacturer and model values
+    // compared case-insensitively: MiTV-MOOQ10 and other Xiaomi models, as well as
+    // MediaTek firmware of other vendors, are unaffected.
     private static final String MITV_LIVETV_PACKAGE = "com.mediatek.wwtv.tvcenter";
     private static final String MITV_LIVETV_WATCH_TV_EXTRA = "mitv.action.watch.tv";
+    private static final String MITV_LIVETV_MANUFACTURER = "Xiaomi";
+    private static final String MITV_LIVETV_MODEL = "MiTV-MOOQ1";
 
     private boolean launchApp(String packageName) {
         PackageManager packageManager = getPackageManager();
@@ -747,10 +750,8 @@ public class MainActivity extends FlutterActivity {
 
         if (intent != null
                 && MITV_LIVETV_PACKAGE.equals(packageName)
-                && Build.MANUFACTURER != null
-                && Build.MANUFACTURER.toLowerCase().contains("xiaomi")
-                && Build.MODEL != null
-                && Build.MODEL.toLowerCase().contains("mooq1")) {
+                && MITV_LIVETV_MANUFACTURER.equalsIgnoreCase(Build.MANUFACTURER)
+                && MITV_LIVETV_MODEL.equalsIgnoreCase(Build.MODEL)) {
             intent.putExtra(MITV_LIVETV_WATCH_TV_EXTRA, true);
         }
 
