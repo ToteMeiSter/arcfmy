@@ -193,4 +193,88 @@ void main() {
 
     expect(called, isTrue);
   });
+
+  test("getApplicationIcon retries a busy reply and succeeds", () async {
+    var calls = 0;
+    final channel = MethodChannel('me.efesser.flauncher/method');
+    channel.setMockMethodCallHandler((call) async {
+      if (call.method == "getApplicationIcon") {
+        calls++;
+        if (calls == 1) {
+          throw PlatformException(code: "app_icon_busy");
+        }
+        return Uint8List.fromList([1, 2, 3]);
+      }
+      fail("Unhandled method name");
+    });
+    final fLauncherChannel = FLauncherChannel(busyRetryDelays: [Duration.zero]);
+
+    final icon = await fLauncherChannel.getApplicationIcon("me.efesser.tv1");
+
+    expect(icon, Uint8List.fromList([1, 2, 3]));
+    expect(calls, 2);
+  });
+
+  test("getApplicationBanner rethrows busy once retries are exhausted", () async {
+    var calls = 0;
+    final channel = MethodChannel('me.efesser.flauncher/method');
+    channel.setMockMethodCallHandler((call) async {
+      if (call.method == "getApplicationBanner") {
+        calls++;
+        throw PlatformException(code: "app_banner_busy");
+      }
+      fail("Unhandled method name");
+    });
+    final fLauncherChannel = FLauncherChannel(busyRetryDelays: const []);
+
+    await expectLater(
+      fLauncherChannel.getApplicationBanner("me.efesser.tv1"),
+      throwsA(isA<PlatformException>().having((error) => error.code, "code", "app_banner_busy")),
+    );
+    expect(calls, 1);
+  });
+
+  test("getApplications retries a busy reply and succeeds", () async {
+    var calls = 0;
+    final channel = MethodChannel('me.efesser.flauncher/method');
+    channel.setMockMethodCallHandler((call) async {
+      if (call.method == "getApplications") {
+        calls++;
+        if (calls == 1) {
+          throw PlatformException(code: "app_list_busy");
+        }
+        return [
+          {'packageName': 'me.efesser.flauncher'}
+        ];
+      }
+      fail("Unhandled method name");
+    });
+    final fLauncherChannel = FLauncherChannel(busyRetryDelays: [Duration.zero]);
+
+    final apps = await fLauncherChannel.getApplications();
+
+    expect(apps, [
+      {'packageName': 'me.efesser.flauncher'}
+    ]);
+    expect(calls, 2);
+  });
+
+  test("a non-busy error is not retried", () async {
+    var calls = 0;
+    final channel = MethodChannel('me.efesser.flauncher/method');
+    channel.setMockMethodCallHandler((call) async {
+      if (call.method == "getApplicationIcon") {
+        calls++;
+        throw PlatformException(code: "app_icon", message: "Background read failed");
+      }
+      fail("Unhandled method name");
+    });
+    final fLauncherChannel = FLauncherChannel(busyRetryDelays: [Duration.zero]);
+
+    await expectLater(
+      fLauncherChannel.getApplicationIcon("me.efesser.tv1"),
+      throwsA(isA<PlatformException>().having((error) => error.code, "code", "app_icon")),
+    );
+    expect(calls, 1);
+  });
 }

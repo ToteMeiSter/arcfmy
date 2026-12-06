@@ -26,6 +26,7 @@ import 'package:drift/drift.dart';
 import 'package:flauncher/database.dart';
 import 'package:flauncher/flauncher_channel.dart';
 import 'package:flutter/foundation.dart' hide Category;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../models/app.dart';
@@ -225,15 +226,24 @@ class AppsService extends ChangeNotifier {
   }
 
   Future<void> _preCacheIcons() async {
+    // Defer behind the first frames: on a cold start the on-screen cards fire their
+    // own banner/icon reads, and a parallel 2-per-app burst here filled the native
+    // artwork queue (16 slots) inside 250 ms — 27 rejections, tiles without artwork
+    // for the whole session (06.12 projector run). Sequential reads see a nearly
+    // drained queue and stay far below its capacity.
+    await Future.delayed(const Duration(seconds: 5));
     // Only cache apps that are not hidden
     final visibleApps = _applications.values
         .where((app) => !app.hidden)
         .toList();
     for (var app in visibleApps) {
-      // Don't await, let it run in background
-      getAppIcon(app.packageName);
-      // Also cache banner if it's likely to be needed soon
-      getAppBanner(app.packageName);
+      try {
+        await getAppIcon(app.packageName);
+        // Also cache banner if it's likely to be needed soon
+        await getAppBanner(app.packageName);
+      } on PlatformException {
+        // Busy queue or a failed read: the requesting card surfaces the error itself.
+      }
     }
   }
 

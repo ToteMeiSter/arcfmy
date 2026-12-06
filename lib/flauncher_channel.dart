@@ -28,6 +28,40 @@ class FLauncherChannel {
 
   static const _watchNextMaxItems = 50;
 
+  /// Backoff before each retry of a read the native background executor rejected
+  /// with a *_busy code (queue full). The queue drains within seconds, so a delayed
+  /// re-request succeeds; without the retry a cold-start burst left tiles without
+  /// artwork for the whole session (06.12 projector run). An empty list disables
+  /// the retry (tests).
+  static const defaultBusyRetryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 4),
+    Duration(seconds: 8),
+    Duration(seconds: 16),
+  ];
+
+  final List<Duration> _busyRetryDelays;
+
+  FLauncherChannel({List<Duration> busyRetryDelays = defaultBusyRetryDelays})
+      : _busyRetryDelays = busyRetryDelays;
+
+  /// Runs [invoke], retrying after each delay while the native side answers with a
+  /// queue-full code; the last error is rethrown once the delays are exhausted.
+  /// The native artwork replies are never null; the cast keeps the nullable
+  /// invokeMethod/invokeListMethod futures out of the callers.
+  Future<T> _retryOnBusy<T>(Future<T?> Function() invoke) async {
+    for (var attempt = 0;; attempt++) {
+      try {
+        return (await invoke()) as T;
+      } on PlatformException catch (error) {
+        if (!error.code.endsWith('_busy') || attempt >= _busyRetryDelays.length) {
+          rethrow;
+        }
+        await Future.delayed(_busyRetryDelays[attempt]);
+      }
+    }
+  }
+
   /// Called when HOME is pressed while the launcher is already on screen.
   static void setHomePressedHandler(VoidCallback? onHomePressed) =>
       _methodChannel.setMethodCallHandler(
@@ -42,17 +76,22 @@ class FLauncherChannel {
       _methodChannel.invokeMethod<void>('openNotificationOverlaySettings', russian);
 
   Future<List<Map<dynamic, dynamic>>> getApplications() async {
-    List<Map<dynamic, dynamic>>? applications = await _methodChannel.invokeListMethod("getApplications");
-    return applications!;
+    return _retryOnBusy(
+      () => _methodChannel.invokeListMethod("getApplications"),
+    );
   }
 
   Future<Uint8List> getApplicationBanner(String packageName) async {
-    Uint8List bytes = await _methodChannel.invokeMethod("getApplicationBanner", packageName);
+    Uint8List bytes = await _retryOnBusy<Uint8List>(
+      () => _methodChannel.invokeMethod<Uint8List>("getApplicationBanner", packageName),
+    );
     return bytes;
   }
 
   Future<Uint8List> getApplicationIcon(String packageName) async {
-    Uint8List bytes = await _methodChannel.invokeMethod("getApplicationIcon", packageName);
+    Uint8List bytes = await _retryOnBusy<Uint8List>(
+      () => _methodChannel.invokeMethod<Uint8List>("getApplicationIcon", packageName),
+    );
     return bytes;
   }
 
@@ -214,10 +253,15 @@ class FLauncherChannel {
     }
   }
 
-  /// Load image bytes from a content:// URI (for Watch Next posters)
-  Future<Uint8List> loadContentUriImage(String contentUri) async {
+  /// Load image bytes from a content:// URI (for Watch Next posters and wallpapers).
+  /// [maxSize] downscales on the Java side (inSampleSize + JPEG q85) when the larger
+  /// side of the source exceeds it; null keeps the raw bytes.
+  Future<Uint8List> loadContentUriImage(String contentUri, {int? maxSize}) async {
     try {
-      var result = await _methodChannel.invokeMethod('loadContentUriImage', contentUri);
+      var result = await _methodChannel.invokeMethod(
+        'loadContentUriImage',
+        maxSize == null ? contentUri : {'uri': contentUri, 'maxSize': maxSize},
+      );
       return result ?? Uint8List(0);
     } on PlatformException {
       return Uint8List(0);

@@ -714,11 +714,15 @@ class MockFLauncherChannel extends _i1.Mock implements _i12.FLauncherChannel {
       ) as _i9.Future<bool>);
 
   @override
-  _i9.Future<_i13.Uint8List> loadContentUriImage(String? contentUri) =>
+  _i9.Future<_i13.Uint8List> loadContentUriImage(String? contentUri,
+          {int? maxSize}) =>
       (super.noSuchMethod(
         Invocation.method(
           #loadContentUriImage,
           [contentUri],
+          {
+            #maxSize: maxSize,
+          },
         ),
         returnValue: _i9.Future<_i13.Uint8List>.value(_i13.Uint8List(0)),
         returnValueForMissingStub:
@@ -2761,10 +2765,13 @@ class MockWatchNextService extends _i1.Mock implements _i20.WatchNextService {
       ) as _i9.Future<void>);
 
   @override
-  _i9.Future<void> refreshPermissionAndItems() => (super.noSuchMethod(
+  _i9.Future<void> refreshPermissionAndItems({bool? force}) => (super.noSuchMethod(
         Invocation.method(
           #refreshPermissionAndItems,
           [],
+          {
+            #force: force,
+          },
         ),
         returnValue: _i9.Future<void>.value(),
         returnValueForMissingStub: _i9.Future<void>.value(),

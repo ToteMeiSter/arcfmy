@@ -53,6 +53,11 @@ android {
         includeInBundle = false
     }
 
+    testOptions {
+        // BackgroundReply logs read failures through android.util.Log; stubs return defaults in unit tests.
+        unitTests.returnDefaultValues = true
+    }
+
     defaultConfig {
         applicationId "ru.mgdatv.arc"
         compileSdk 36
