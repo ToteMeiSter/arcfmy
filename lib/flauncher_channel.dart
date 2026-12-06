@@ -214,10 +214,15 @@ class FLauncherChannel {
     }
   }
 
-  /// Load image bytes from a content:// URI (for Watch Next posters)
-  Future<Uint8List> loadContentUriImage(String contentUri) async {
+  /// Load image bytes from a content:// URI (for Watch Next posters and wallpapers).
+  /// [maxSize] downscales on the Java side (inSampleSize + JPEG q85) when the larger
+  /// side of the source exceeds it; null keeps the raw bytes.
+  Future<Uint8List> loadContentUriImage(String contentUri, {int? maxSize}) async {
     try {
-      var result = await _methodChannel.invokeMethod('loadContentUriImage', contentUri);
+      var result = await _methodChannel.invokeMethod(
+        'loadContentUriImage',
+        maxSize == null ? contentUri : {'uri': contentUri, 'maxSize': maxSize},
+      );
       return result ?? Uint8List(0);
     } on PlatformException {
       return Uint8List(0);

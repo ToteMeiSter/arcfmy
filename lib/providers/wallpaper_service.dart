@@ -430,7 +430,7 @@ class WallpaperService extends ChangeNotifier {
       }
     }
     await _saveImageBytes(
-      await _channel.loadContentUriImage(sourceUri),
+      await _channel.loadContentUriImage(sourceUri, maxSize: 1920),
       _wallpaperFile,
     );
   }
@@ -448,7 +448,7 @@ class WallpaperService extends ChangeNotifier {
       }
     }
     await _saveImageBytes(
-      await _channel.loadContentUriImage(sourceUri),
+      await _channel.loadContentUriImage(sourceUri, maxSize: 1920),
       _wallpaperDayFile,
     );
   }
@@ -466,7 +466,7 @@ class WallpaperService extends ChangeNotifier {
       }
     }
     await _saveImageBytes(
-      await _channel.loadContentUriImage(sourceUri),
+      await _channel.loadContentUriImage(sourceUri, maxSize: 1920),
       _wallpaperNightFile,
     );
   }

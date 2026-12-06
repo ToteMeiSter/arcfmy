@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:flauncher/providers/watch_next_service.dart';
@@ -72,7 +73,7 @@ void main() {
       queries++;
       return queries == 1 ? firstQuery.future : Future.value(items);
     });
-    when(channel.loadContentUriImage(poster)).thenAnswer((_) {
+    when(channel.loadContentUriImage(poster, maxSize: 640)).thenAnswer((_) {
       reads++;
       return reads == 1 ? Future.value(first) : nextArtwork.future;
     });
@@ -108,11 +109,11 @@ void main() {
     final primaryBytes = Uint8List.fromList([1]);
     final fallbackBytes = Uint8List.fromList([2]);
     int requests = 0;
-    when(channel.loadContentUriImage(poster)).thenAnswer((_) async {
+    when(channel.loadContentUriImage(poster, maxSize: 640)).thenAnswer((_) async {
       requests++;
       return requests == 1 ? Uint8List(0) : primaryBytes;
     });
-    when(channel.loadContentUriImage(thumbnail)).thenAnswer((_) async => fallbackBytes);
+    when(channel.loadContentUriImage(thumbnail, maxSize: 640)).thenAnswer((_) async => fallbackBytes);
 
     final service = WatchNextService(channel);
     try {
@@ -143,7 +144,7 @@ void main() {
         ]);
 
     int requests = 0;
-    when(channel.loadContentUriImage(poster)).thenAnswer((_) async {
+    when(channel.loadContentUriImage(poster, maxSize: 640)).thenAnswer((_) async {
       requests++;
       return requests == 1 ? Uint8List(0) : Uint8List.fromList([1]);
     });
@@ -158,6 +159,119 @@ void main() {
       expect(requests, 2);
     } finally {
       service.dispose();
+    }
+  });
+
+  testWidgets('a resume within a minute of the last refresh skips the re-query', (tester) async {
+    DateTime now = DateTime(2026, 12, 6);
+    final channel = MockFLauncherChannel();
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    var queries = 0;
+    when(channel.getWatchNextItems()).thenAnswer((_) async {
+      queries++;
+      return [
+        {'id': 1, 'title': 'Episode', 'packageName': 'app.a'},
+      ];
+    });
+    final service = WatchNextService(channel, clock: () => now);
+    try {
+      await tester.pump();
+      expect(queries, 1);
+
+      now = now.add(const Duration(seconds: 30));
+      await service.refreshPermissionAndItems();
+      expect(queries, 1);
+
+      now = now.add(const Duration(seconds: 31));
+      await service.refreshPermissionAndItems();
+      expect(queries, 2);
+    } finally {
+      service.dispose();
+    }
+  });
+
+  testWidgets('an empty item list forces a re-query even within the cooldown', (tester) async {
+    DateTime now = DateTime(2026, 12, 6);
+    final channel = MockFLauncherChannel();
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    var queries = 0;
+    when(channel.getWatchNextItems()).thenAnswer((_) async {
+      queries++;
+      return [];
+    });
+    final service = WatchNextService(channel, clock: () => now);
+    try {
+      await tester.pump();
+      expect(queries, 1);
+
+      await service.refreshPermissionAndItems();
+      expect(queries, 2);
+    } finally {
+      service.dispose();
+    }
+  });
+
+  testWidgets('generates at most two placeholders at a time', (tester) async {
+    final channel = MockFLauncherChannel();
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    when(channel.getWatchNextItems()).thenAnswer((_) async => [
+          for (var id = 1; id <= 5; id++)
+            {'id': id, 'title': 'T$id', 'packageName': 'app.a'},
+        ]);
+    final pending = Queue<Completer<Uint8List?>>();
+    var active = 0;
+    var peak = 0;
+    final service = WatchNextService(channel, placeholderGenerator: (item) {
+      active++;
+      peak = peak > active ? peak : active;
+      final completer = Completer<Uint8List?>();
+      pending.add(completer);
+      return completer.future.whenComplete(() => active--);
+    });
+    try {
+      await tester.pump();
+      expect(peak, 2);
+      expect(pending.length, 2);
+
+      pending.removeFirst().complete(Uint8List.fromList([1]));
+      await tester.pump();
+      expect(peak, 2);
+      expect(pending.length, 2);
+    } finally {
+      for (final completer in pending) {
+        completer.complete(null);
+      }
+      service.dispose();
+    }
+  });
+
+  testWidgets('provider-driven artwork reload keeps generated placeholders', (tester) async {
+    final changes = StreamController<void>();
+    final channel = MockFLauncherChannel();
+    when(channel.checkWatchNextPermission()).thenAnswer((_) async => true);
+    when(channel.getWatchNextItems()).thenAnswer((_) async => [
+          {'id': 1, 'title': 'Episode', 'packageName': 'app.a'},
+        ]);
+    var generations = 0;
+    final service = WatchNextService(
+      channel,
+      changes: changes.stream,
+      placeholderGenerator: (item) async {
+        generations++;
+        return Uint8List.fromList([9]);
+      },
+    );
+    try {
+      await tester.pump();
+      expect(generations, 1);
+
+      changes.add(null);
+      await tester.pump();
+      expect(generations, 1);
+      expect(service.getCachedPoster('placeholder://1'), isNotNull);
+    } finally {
+      service.dispose();
+      unawaited(changes.close());
     }
   });
 }

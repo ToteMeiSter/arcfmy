@@ -99,7 +99,7 @@ class MockWatchNextServiceForPanel extends ChangeNotifier implements WatchNextSe
   Future<void> refreshItems() async {}
 
   @override
-  Future<void> refreshPermissionAndItems() async {}
+  Future<void> refreshPermissionAndItems({bool force = false}) async {}
 
   @override
   Future<void> requestPermission() async {}

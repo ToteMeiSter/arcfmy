@@ -51,8 +51,21 @@ class WatchNextService extends ChangeNotifier {
   bool _isRetryingPosters = false;
   bool _disposed = false;
   static const int _maxParallelPosterLoads = 2;
+  static const int _maxParallelPlaceholderLoads = 2;
   static const int _maxPosterRetries = 3;
   static const Duration _posterRetryDelay = Duration(seconds: 8);
+  // Posters render at 320 logical px (watch_next_row.dart); 640 covers devicePixelRatio 2.
+  static const int _posterMaxSize = 640;
+  // A HOME return re-creates the activity and calls refreshPermissionAndItems on every
+  // resume; real changes arrive through the provider event channel, so a full re-query
+  // within a minute of the last successful one is redundant work on the main thread.
+  static const Duration _fullRefreshCooldown = Duration(seconds: 60);
+
+  final DateTime Function() _clock;
+  DateTime? _lastSuccessfulRefresh;
+  final Queue<Future<void> Function()> _placeholderQueue = Queue();
+  int _activePlaceholderLoads = 0;
+  Future<Uint8List?> Function(WatchNextItem item)? _placeholderGenerator;
 
   List<WatchNextItem> get items => _items;
   bool get isLoading => _isLoading;
@@ -62,6 +75,8 @@ class WatchNextService extends ChangeNotifier {
   int get activeHeroIndex => _activeHeroIndex;
   WatchNextItem? get activeHeroItem =>
       _items.isNotEmpty && _activeHeroIndex < _items.length ? _items[_activeHeroIndex] : null;
+
+  static DateTime _systemClock() => DateTime.now();
 
   Set<String> get availablePackageNames {
     return _allRawItems
@@ -116,7 +131,11 @@ class WatchNextService extends ChangeNotifier {
     this._fLauncherChannel, {
     SettingsService? settingsService,
     Stream<void>? changes,
-  }) : _settingsService = settingsService {
+    DateTime Function()? clock,
+    @visibleForTesting Future<Uint8List?> Function(WatchNextItem item)? placeholderGenerator,
+  })  : _settingsService = settingsService,
+        _clock = clock ?? _systemClock,
+        _placeholderGenerator = placeholderGenerator {
     _settingsService?.addListener(_onSettingsChanged);
     _providerChanges = changes?.listen(
       (_) => unawaited(_refreshItems(reloadArtwork: true)),
@@ -172,19 +191,28 @@ class WatchNextService extends ChangeNotifier {
     _failedPosters.clear();
     _posterRetryCounts.clear();
     _posterRetryTimer?.cancel();
-    await refreshPermissionAndItems();
+    await refreshPermissionAndItems(force: true);
   }
 
-  Future<void> refreshPermissionAndItems() async {
+  /// The permission check runs on every resume; the full re-query waits for an empty
+  /// list or the cooldown, because the provider event channel already reports changes.
+  Future<void> refreshPermissionAndItems({bool force = false}) async {
     await checkPermission();
     if (_disposed) return;
-    if (_hasPermission) {
-      await refreshItems();
-    } else {
+    if (!_hasPermission) {
       _allRawItems = [];
       _items = [];
       notifyListeners();
+      return;
     }
+    final lastRefresh = _lastSuccessfulRefresh;
+    if (!force &&
+        _allRawItems.isNotEmpty &&
+        lastRefresh != null &&
+        _clock().difference(lastRefresh) < _fullRefreshCooldown) {
+      return;
+    }
+    await refreshItems();
   }
 
   Future<void> refreshItems() => _refreshItems();
@@ -213,6 +241,7 @@ class WatchNextService extends ChangeNotifier {
       final results = await _fLauncherChannel.getWatchNextItems();
       if (_disposed) return;
       _allRawItems = results.map((map) => WatchNextItem.fromMap(map)).toList();
+      _lastSuccessfulRefresh = _clock();
       if (reloadArtwork) _posterRetryCounts.clear();
       _applyFilterAndNotify();
       unawaited(_preloadInitialPosters(reloadArtwork: reloadArtwork));
@@ -363,7 +392,8 @@ class WatchNextService extends ChangeNotifier {
       Uint8List? imageBytes;
 
       if (uri.startsWith('content://')) {
-        imageBytes = await _fLauncherChannel.loadContentUriImage(uri)
+        imageBytes = await _fLauncherChannel
+            .loadContentUriImage(uri, maxSize: _posterMaxSize)
             .timeout(const Duration(seconds: 10));
       } else {
         final uriObj = Uri.parse(uri);
@@ -430,13 +460,16 @@ class WatchNextService extends ChangeNotifier {
     });
   }
 
+  // Placeholder rendering encodes PNGs in the main isolate; the two-worker gate
+  // mirrors _loadPosterBatch so a burst of items cannot block the UI at once.
   void _loadPlaceholderForItem(WatchNextItem item) {
+    if (_disposed) return;
     final key = 'placeholder://${item.id}';
     if (_posterCache.containsKey(key) || _loadingPosters.contains(key)) return;
     _loadingPosters.add(key);
-    unawaited(() async {
+    _placeholderQueue.addLast(() async {
       try {
-        final bytes = await _generatePlaceholder(item);
+        final bytes = await (_placeholderGenerator ?? _generatePlaceholder)(item);
         if (!_disposed && bytes != null && bytes.isNotEmpty) {
           _posterCache[key] = bytes;
           _schedulePosterCacheNotification();
@@ -446,7 +479,20 @@ class WatchNextService extends ChangeNotifier {
       } finally {
         _loadingPosters.remove(key);
       }
-    }());
+    });
+    _pumpPlaceholderQueue();
+  }
+
+  void _pumpPlaceholderQueue() {
+    while (_activePlaceholderLoads < _maxParallelPlaceholderLoads && _placeholderQueue.isNotEmpty) {
+      _activePlaceholderLoads++;
+      final job = _placeholderQueue.removeFirst();
+      unawaited(() async {
+        await job();
+        _activePlaceholderLoads--;
+        _pumpPlaceholderQueue();
+      }());
+    }
   }
 
   Future<Uint8List?> _generatePlaceholder(WatchNextItem item) async {
