@@ -27,7 +27,6 @@ import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
-import android.net.NetworkCapabilities;
 import android.app.AlertDialog;
 import android.net.Uri;
 import android.widget.Toast;
@@ -62,7 +61,6 @@ import java.io.File;
 import android.app.usage.NetworkStats;
 import android.app.usage.NetworkStatsManager;
 import android.app.AppOpsManager;
-import android.os.RemoteException;
 import android.view.KeyEvent;
 
 import io.flutter.embedding.android.FlutterActivity;
@@ -945,19 +943,8 @@ public class MainActivity extends FlutterActivity {
         long startTime = calendar.getTimeInMillis();
         long endTime = System.currentTimeMillis();
 
-        long totalBytes = 0;
-        try {
-            NetworkStats.Bucket bucket = networkStatsManager.querySummaryForDevice(
-                    NetworkCapabilities.TRANSPORT_WIFI,
-                    "",
-                    startTime,
-                    endTime);
-            totalBytes = bucket.getRxBytes() + bucket.getTxBytes();
-        } catch (RemoteException e) {
-            e.printStackTrace();
-        }
-
-        return totalBytes;
+        return NetworkUsageAggregator.sumDataNetworks(
+                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime));
     }
 
     private long getWeeklyWifiUsage() {
@@ -978,19 +965,8 @@ public class MainActivity extends FlutterActivity {
         long startTime = calendar.getTimeInMillis();
         long endTime = System.currentTimeMillis();
 
-        long totalBytes = 0;
-        try {
-            NetworkStats.Bucket bucket = networkStatsManager.querySummaryForDevice(
-                    NetworkCapabilities.TRANSPORT_WIFI,
-                    "",
-                    startTime,
-                    endTime);
-            totalBytes = bucket.getRxBytes() + bucket.getTxBytes();
-        } catch (RemoteException e) {
-            e.printStackTrace();
-        }
-
-        return totalBytes;
+        return NetworkUsageAggregator.sumDataNetworks(
+                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime));
     }
 
     private long getMonthlyWifiUsage() {
@@ -1011,19 +987,21 @@ public class MainActivity extends FlutterActivity {
         long startTime = calendar.getTimeInMillis();
         long endTime = System.currentTimeMillis();
 
-        long totalBytes = 0;
-        try {
-            NetworkStats.Bucket bucket = networkStatsManager.querySummaryForDevice(
-                    NetworkCapabilities.TRANSPORT_WIFI,
-                    "",
-                    startTime,
-                    endTime);
-            totalBytes = bucket.getRxBytes() + bucket.getTxBytes();
-        } catch (RemoteException e) {
-            e.printStackTrace();
-        }
+        return NetworkUsageAggregator.sumDataNetworks(
+                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime));
+    }
 
-        return totalBytes;
+    /**
+     * Device traffic of one network type. The first querySummaryForDevice parameter is a
+     * ConnectivityManager network type (TYPE_WIFI = 1, TYPE_ETHERNET = 9), not a
+     * NetworkCapabilities transport (TRANSPORT_ETHERNET = 3).
+     */
+    private static Long queryDeviceBucketBytes(NetworkStatsManager networkStatsManager, int networkType,
+                                               long startTime, long endTime) throws Exception {
+        NetworkStats.Bucket bucket = networkStatsManager.querySummaryForDevice(networkType, "", startTime, endTime);
+        // Android 11 and older return null for network types NetworkStatsManager does not
+        // support (TYPE_ETHERNET support arrived in Android 12): treat as no data.
+        return bucket == null ? null : bucket.getRxBytes() + bucket.getTxBytes();
     }
 
     private boolean checkUsageStatsPermission() {
