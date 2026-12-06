@@ -1237,6 +1237,16 @@ public class MainActivity extends FlutterActivity {
                                 item.put("lastEngagementDate", cursor.getLong(lastEngIndex));
                             }
 
+                            // Owner's rule: per-package age limits hide stale Watch Next rows
+                            // (e.g. VK Video recommendations older than 5 days) before they reach Dart.
+                            if (!preview && WatchNextAgeFilter.isHidden(
+                                    (String) item.get("packageName"),
+                                    (lastEngIndex >= 0 && !cursor.isNull(lastEngIndex))
+                                            ? cursor.getLong(lastEngIndex) : null,
+                                    System.currentTimeMillis())) {
+                                continue;
+                            }
+
                             items.add(item);
                             count++;
                         } catch (Exception rowEx) {
