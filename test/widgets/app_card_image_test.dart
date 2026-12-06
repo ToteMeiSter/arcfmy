@@ -18,6 +18,7 @@
 
 import 'dart:typed_data';
 
+import 'package:flauncher/l10n/app_localizations.dart';
 import 'package:flauncher/models/app.dart';
 import 'package:flauncher/models/category.dart';
 import 'package:flauncher/providers/apps_service.dart';
@@ -84,6 +85,8 @@ void main() {
           ChangeNotifierProvider<SettingsService>.value(value: settingsService),
         ],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Center(
               child: SizedBox(
@@ -149,6 +152,8 @@ void main() {
           ChangeNotifierProvider<SettingsService>.value(value: settingsService),
         ],
         child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Center(
               child: SizedBox(
