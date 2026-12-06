@@ -81,15 +81,15 @@ class FLauncherChannel {
   }
 
   Future<Uint8List> getApplicationBanner(String packageName) async {
-    Uint8List bytes = await _retryOnBusy(
-      () => _methodChannel.invokeMethod("getApplicationBanner", packageName),
+    Uint8List bytes = await _retryOnBusy<Uint8List>(
+      () => _methodChannel.invokeMethod<Uint8List>("getApplicationBanner", packageName),
     );
     return bytes;
   }
 
   Future<Uint8List> getApplicationIcon(String packageName) async {
-    Uint8List bytes = await _retryOnBusy(
-      () => _methodChannel.invokeMethod("getApplicationIcon", packageName),
+    Uint8List bytes = await _retryOnBusy<Uint8List>(
+      () => _methodChannel.invokeMethod<Uint8List>("getApplicationIcon", packageName),
     );
     return bytes;
   }
