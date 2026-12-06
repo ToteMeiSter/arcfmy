@@ -47,10 +47,12 @@ class FLauncherChannel {
 
   /// Runs [invoke], retrying after each delay while the native side answers with a
   /// queue-full code; the last error is rethrown once the delays are exhausted.
-  Future<T> _retryOnBusy<T>(Future<T> Function() invoke) async {
+  /// The native artwork replies are never null; the cast keeps the nullable
+  /// invokeMethod/invokeListMethod futures out of the callers.
+  Future<T> _retryOnBusy<T>(Future<T?> Function() invoke) async {
     for (var attempt = 0;; attempt++) {
       try {
-        return await invoke();
+        return (await invoke()) as T;
       } on PlatformException catch (error) {
         if (!error.code.endsWith('_busy') || attempt >= _busyRetryDelays.length) {
           rethrow;
@@ -74,10 +76,9 @@ class FLauncherChannel {
       _methodChannel.invokeMethod<void>('openNotificationOverlaySettings', russian);
 
   Future<List<Map<dynamic, dynamic>>> getApplications() async {
-    List<Map<dynamic, dynamic>>? applications = await _retryOnBusy(
+    return _retryOnBusy(
       () => _methodChannel.invokeListMethod("getApplications"),
     );
-    return applications!;
   }
 
   Future<Uint8List> getApplicationBanner(String packageName) async {
