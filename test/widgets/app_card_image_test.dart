@@ -106,15 +106,20 @@ void main() {
       ),
     );
 
-    // The read is still in flight: neither the error branch nor a label is on screen.
+    // The read is still in flight: the loading branch shows a spinner, not the name.
     expect(find.text("Кинопоиск"), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-    await tester.pumpAndSettle();
+    // First pump flushes the future completion and schedules the setState, the
+    // second builds the image branch.
+    await tester.pump();
+    await tester.pump();
 
-    // Banner bytes arrived: the image branch replaced every text branch.
+    // Banner bytes arrived: the image branch replaced loading and error branches.
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text("Кинопоиск"), findsNothing);
     expect(
-      find.byWidgetPredicate((widget) => widget.runtimeType.toString() == 'InkImage'),
+      find.byWidgetPredicate((widget) => widget is Ink),
       findsOneWidget,
     );
   });
