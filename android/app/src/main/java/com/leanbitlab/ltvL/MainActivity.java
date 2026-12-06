@@ -101,13 +101,25 @@ public class MainActivity extends FlutterActivity {
     private static final String TV_INPUT_LOG_TAG = "ArcTvInput";
     private static final String PASSTHROUGH_URI_PREFIX = "content://android.media.tv/passthrough/";
 
-    // A backlog of artwork reads must not delay the program list.
+    // A backlog of artwork reads must not delay the program list. One slot per group:
+    // app-list and network-stats reads must not queue behind each other or behind artwork.
     private static final ExecutorService WATCH_NEXT_QUERIES = newWatchNextExecutor(1);
     private static final ExecutorService WATCH_NEXT_ARTWORK = newWatchNextExecutor(2);
+    private static final ExecutorService APP_QUERIES = newWatchNextExecutor(1);
+    private static final ExecutorService NETWORK_USAGE = newWatchNextExecutor(1);
 
     private MethodChannel methodChannel;
     private EventChannel watchNextChanges;
     private WatchNextChangeHandler watchNextChangeHandler;
+
+    // On a HOME return the engine restarts and fires the whole channel cascade again;
+    // this log line per call is what the device measurements are matched against later.
+    private static final boolean ARC_CHANNEL_TRACE = true;
+    private static final String ARC_CHANNEL_TRACE_TAG = "ArcChannelTrace";
+
+    // Package icons and banners survive activity recreation and are expensive to load
+    // (PackageManager + Drawable -> Bitmap -> PNG on every HOME return).
+    private static final AppIconCache ARTWORK_CACHE = new AppIconCache(24 * 1024 * 1024);
 
     private static ExecutorService newWatchNextExecutor(int threads) {
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
@@ -116,23 +128,61 @@ public class MainActivity extends FlutterActivity {
         return executor;
     }
 
-    private static void readWatchNextInBackground(
-            ExecutorService executor, MethodChannel.Result result, Callable<Object> read) {
-        try {
-            executor.execute(() -> {
-                final Object data;
-                try {
-                    data = read.call();
-                } catch (Exception error) {
-                    android.util.Log.w("MainActivity", "Watch Next read failed", error);
-                    result.error("watch_next_read", "Watch Next read failed", null);
-                    return;
-                }
-                result.success(data);
-            });
-        } catch (RejectedExecutionException error) {
-            result.error("watch_next_busy", "Watch Next read queue is full", null);
-        }
+    private static void readInBackground(
+            ExecutorService executor, MethodChannel.Result result, String errorCode, Callable<Object> read) {
+        BackgroundReply.run(executor, callback(result), errorCode, read);
+    }
+
+    private static BackgroundReply.Callback callback(MethodChannel.Result result) {
+        return new BackgroundReply.Callback() {
+            @Override
+            public void success(Object reply) {
+                result.success(reply);
+            }
+
+            @Override
+            public void error(String code, String message) {
+                result.error(code, message, null);
+            }
+        };
+    }
+
+    /** Logs duration, calling thread and reply size of every method call when tracing is on. */
+    private static MethodChannel.Result tracedResult(String method, MethodChannel.Result result) {
+        if (!ARC_CHANNEL_TRACE) return result;
+        final long startedAt = android.os.SystemClock.uptimeMillis();
+        return new MethodChannel.Result() {
+            @Override
+            public void success(Object reply) {
+                logTrace(method, startedAt, "result=size=" + traceSize(reply));
+                result.success(reply);
+            }
+
+            @Override
+            public void error(String errorCode, String message, Object details) {
+                logTrace(method, startedAt, "result=error=" + errorCode);
+                result.error(errorCode, message, details);
+            }
+
+            @Override
+            public void notImplemented() {
+                result.notImplemented();
+            }
+        };
+    }
+
+    private static void logTrace(String method, long startedAt, String outcome) {
+        boolean onMain = Looper.myLooper() == Looper.getMainLooper();
+        Log.d(ARC_CHANNEL_TRACE_TAG, "method=" + method
+                + " ms=" + (android.os.SystemClock.uptimeMillis() - startedAt)
+                + " thread=" + (onMain ? "main" : "bg") + " " + outcome);
+    }
+
+    private static String traceSize(Object reply) {
+        if (reply instanceof byte[] bytes) return String.valueOf(bytes.length);
+        if (reply instanceof List<?> list) return String.valueOf(list.size());
+        if (reply instanceof Map<?, ?> map) return String.valueOf(map.size());
+        return "-";
     }
 
     // singleTask: a repeated HOME press with the launcher on screen arrives here, not in onResume.
@@ -168,11 +218,12 @@ public class MainActivity extends FlutterActivity {
         BinaryMessenger messenger = flutterEngine.getDartExecutor().getBinaryMessenger();
 
         methodChannel = new MethodChannel(messenger, METHOD_CHANNEL);
-        methodChannel.setMethodCallHandler((call, result) -> {
+        methodChannel.setMethodCallHandler((call, rawResult) -> {
+            MethodChannel.Result result = tracedResult(call.method, rawResult);
             switch (call.method) {
-                case "getApplications" -> result.success(getApplications());
-                case "getApplicationBanner" -> result.success(getApplicationBanner(call.arguments()));
-                case "getApplicationIcon" -> result.success(getApplicationIcon(call.arguments()));
+                case "getApplications" -> readInBackground(APP_QUERIES, result, "app_list", () -> getApplications());
+                case "getApplicationBanner" -> getApplicationBanner((String) call.arguments(), result);
+                case "getApplicationIcon" -> getApplicationIcon((String) call.arguments(), result);
                 case "applicationExists" -> result.success(applicationExists(call.arguments()));
                 case "launchActivityFromAction" -> result.success(launchActivityFromAction(call.arguments()));
                 case "launchApp" -> result.success(launchApp(call.arguments()));
@@ -193,30 +244,21 @@ public class MainActivity extends FlutterActivity {
                 case "checkForGetContentAvailability" -> result.success(checkForGetContentAvailability());
                 case "startAmbientMode" -> result.success(startAmbientMode());
                 case "getActiveNetworkInformation" -> result.success(getActiveNetworkInformation());
-                case "getDailyWifiUsage" -> {
+                case "getDailyWifiUsage" -> readInBackground(NETWORK_USAGE, result, "network_usage", () -> {
                     long usage = getDailyWifiUsage();
-                    if (usage == -1) {
-                        result.error("PERMISSION_DENIED", "Usage stats permission not granted", null);
-                    } else {
-                        result.success(usage);
-                    }
-                }
-                case "getWeeklyWifiUsage" -> {
+                    if (usage == -1) throw new BackgroundReply.PermissionDeniedException();
+                    return usage;
+                });
+                case "getWeeklyWifiUsage" -> readInBackground(NETWORK_USAGE, result, "network_usage", () -> {
                     long usage = getWeeklyWifiUsage();
-                    if (usage == -1) {
-                        result.error("PERMISSION_DENIED", "Usage stats permission not granted", null);
-                    } else {
-                        result.success(usage);
-                    }
-                }
-                case "getMonthlyWifiUsage" -> {
+                    if (usage == -1) throw new BackgroundReply.PermissionDeniedException();
+                    return usage;
+                });
+                case "getMonthlyWifiUsage" -> readInBackground(NETWORK_USAGE, result, "network_usage", () -> {
                     long usage = getMonthlyWifiUsage();
-                    if (usage == -1) {
-                        result.error("PERMISSION_DENIED", "Usage stats permission not granted", null);
-                    } else {
-                        result.success(usage);
-                    }
-                }
+                    if (usage == -1) throw new BackgroundReply.PermissionDeniedException();
+                    return usage;
+                });
                 case "checkUsageStatsPermission" -> result.success(checkUsageStatsPermission());
                 case "requestUsageStatsPermission" -> {
                     requestUsageStatsPermission();
@@ -253,7 +295,7 @@ public class MainActivity extends FlutterActivity {
                 }
                 case "getWatchNextItems" -> {
                     int limit = call.arguments() != null ? (int) call.arguments() : 10;
-                    readWatchNextInBackground(WATCH_NEXT_QUERIES, result, () -> getWatchNextItems(limit));
+                    readInBackground(WATCH_NEXT_QUERIES, result, "watch_next_read", () -> getWatchNextItems(limit));
                 }
                 case "launchWatchNextItem" -> {
                     @SuppressWarnings("unchecked")
@@ -268,9 +310,23 @@ public class MainActivity extends FlutterActivity {
                     }
                 }
                 case "loadContentUriImage" -> {
-                    String contentUri = (String) call.arguments();
+                    // Legacy callers send a plain URI; sized callers send a map. Final
+                    // locals so the background lambda can capture them.
+                    final String contentUri;
+                    final Integer maxSize;
+                    if (call.arguments() instanceof String uri) {
+                        contentUri = uri;
+                        maxSize = null;
+                    } else if (call.arguments() instanceof Map<?, ?> arguments) {
+                        contentUri = (String) arguments.get("uri");
+                        maxSize = arguments.get("maxSize") instanceof Number size ? size.intValue() : null;
+                    } else {
+                        contentUri = null;
+                        maxSize = null;
+                    }
                     if (contentUri != null) {
-                        readWatchNextInBackground(WATCH_NEXT_ARTWORK, result, () -> loadContentUriImage(contentUri));
+                        readInBackground(WATCH_NEXT_ARTWORK, result, "watch_next_artwork",
+                                () -> loadContentUriImage(contentUri, maxSize));
                     } else {
                         result.success(new byte[0]);
                     }
@@ -605,6 +661,16 @@ public class MainActivity extends FlutterActivity {
         return drawable == null ? new byte[0] : drawableToByteArray(drawable);
     }
 
+    // Icon and banner of one package are different images; the kind prefix keeps their keys apart.
+    private void getApplicationBanner(String packageName, MethodChannel.Result result) {
+        CachedArtwork.fetch(ARTWORK_CACHE, APP_QUERIES, callback(result), "app_banner",
+                "banner:" + packageName, () -> getApplicationBanner(packageName));
+    }
+
+    // AppCard shows banners at 480 px width (ResizeImage in app_card.dart); larger sources
+    // are scaled down before the PNG encode, which is the expensive part of the read.
+    private static final int BANNER_MAX_SIZE = 480;
+
     private byte[] getApplicationBanner(String packageName) {
         if (packageName.startsWith(TV_INPUT_PREFIX)) {
             // No banner for tvinput tiles: AppCard falls back to the glyph icon.
@@ -624,12 +690,17 @@ public class MainActivity extends FlutterActivity {
             }
 
             if (drawable != null) {
-                imageBytes = drawableToByteArray(drawable);
+                imageBytes = drawableToByteArray(drawable, BANNER_MAX_SIZE);
             }
         } catch (PackageManager.NameNotFoundException ignored) {
         }
 
         return imageBytes;
+    }
+
+    private void getApplicationIcon(String packageName, MethodChannel.Result result) {
+        CachedArtwork.fetch(ARTWORK_CACHE, APP_QUERIES, callback(result), "app_icon",
+                "icon:" + packageName, () -> getApplicationIcon(packageName));
     }
 
     private byte[] getApplicationIcon(String packageName) {
@@ -899,6 +970,12 @@ public class MainActivity extends FlutterActivity {
     }
 
     private byte[] drawableToByteArray(Drawable drawable) {
+        return drawableToByteArray(drawable, 0);
+    }
+
+    // maxSize 0 keeps the full size; otherwise the bitmap is scaled down toward the
+    // target by a power-of-two factor, like an inSampleSize decode.
+    private byte[] drawableToByteArray(Drawable drawable, int maxSize) {
         if (drawable.getIntrinsicWidth() <= 0 || drawable.getIntrinsicHeight() <= 0) {
             return new byte[0];
         }
@@ -909,9 +986,20 @@ public class MainActivity extends FlutterActivity {
         } else {
             bitmap = drawableToBitmap(drawable);
         }
+        bitmap = downscaleToMaxSize(bitmap, maxSize);
         ByteArrayOutputStream stream = new ByteArrayOutputStream();
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream);
         return stream.toByteArray();
+    }
+
+    private static Bitmap downscaleToMaxSize(Bitmap bitmap, int maxSize) {
+        if (maxSize <= 0) return bitmap;
+        int largerSide = Math.max(bitmap.getWidth(), bitmap.getHeight());
+        if (largerSide <= maxSize) return bitmap;
+        int sampleSize = ImageDownscale.sampleSize(bitmap.getWidth(), bitmap.getHeight(), maxSize);
+        Bitmap scaled = Bitmap.createScaledBitmap(
+                bitmap, bitmap.getWidth() / sampleSize, bitmap.getHeight() / sampleSize, true);
+        return scaled == null ? bitmap : scaled;
     }
 
     Bitmap drawableToBitmap(Drawable drawable) {
@@ -1328,8 +1416,48 @@ public class MainActivity extends FlutterActivity {
     }
 
     /**
-     * Load image bytes from a content:// URI
+     * Load image bytes from a content:// URI. With maxSize set, sources whose larger
+     * side exceeds it are decoded with an inSampleSize (power of two chosen by
+     * {@link ImageDownscale#sampleSize}) and re-encoded as JPEG q85; sources at or
+     * below maxSize keep the raw bytes.
      */
+    private byte[] loadContentUriImage(String contentUri, Integer maxSize) {
+        if (maxSize == null) {
+            return loadContentUriImage(contentUri);
+        }
+        android.util.Log.d("MainActivity", "Loading content URI image: " + contentUri + ", maxSize=" + maxSize);
+        try {
+            android.net.Uri uri = android.net.Uri.parse(contentUri);
+            android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (java.io.InputStream boundsStream = getContentResolver().openInputStream(uri)) {
+                android.graphics.BitmapFactory.decodeStream(boundsStream, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                    || Math.max(bounds.outWidth, bounds.outHeight) <= maxSize) {
+                return loadContentUriImage(contentUri);
+            }
+            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+            options.inSampleSize = ImageDownscale.sampleSize(bounds.outWidth, bounds.outHeight, maxSize);
+            Bitmap bitmap;
+            try (java.io.InputStream imageStream = getContentResolver().openInputStream(uri)) {
+                bitmap = android.graphics.BitmapFactory.decodeStream(imageStream, null, options);
+            }
+            if (bitmap == null) {
+                return loadContentUriImage(contentUri);
+            }
+            ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, encoded);
+            bitmap.recycle();
+            return encoded.toByteArray();
+        } catch (SecurityException e) {
+            android.util.Log.w("MainActivity", "SecurityException loading content URI: " + e.getMessage());
+        } catch (Exception e) {
+            android.util.Log.e("MainActivity", "Error loading content URI image: " + contentUri, e);
+        }
+        return new byte[0];
+    }
+
     private byte[] loadContentUriImage(String contentUri) {
         android.util.Log.d("MainActivity", "Loading content URI image: " + contentUri);
         try {
