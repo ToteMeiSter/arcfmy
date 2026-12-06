@@ -20,7 +20,12 @@ public final class CachedArtwork {
         }
         BackgroundReply.run(executor, result, errorCode, () -> {
             byte[] bytes = load.call();
-            cache.put(key, bytes);
+            // An empty read (missing banner, transient NameNotFound) must not poison the
+            // cache for the whole process life: leave it uncached so the next request
+            // retries the load.
+            if (bytes.length > 0) {
+                cache.put(key, bytes);
+            }
             return bytes;
         });
     }

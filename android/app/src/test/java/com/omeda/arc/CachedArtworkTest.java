@@ -88,8 +88,10 @@ public class CachedArtworkTest {
         assertNull(callback.errorCode);
     }
 
+    // An empty read (missing banner, transient NameNotFound) must not poison the cache:
+    // the next request for the same key retries the load, so it runs twice.
     @Test
-    public void emptyResultIsCachedToo() throws Exception {
+    public void emptyResultIsNotCachedAndIsLoadedAgain() throws Exception {
         AppIconCache cache = new AppIconCache(1024);
         AtomicInteger loads = new AtomicInteger();
         RecordingCallback callback = new RecordingCallback();
@@ -99,8 +101,9 @@ public class CachedArtworkTest {
                 return new byte[0];
             });
         }
-        assertEquals(1, loads.get());
+        assertEquals(2, loads.get());
         assertEquals(0, ((byte[]) callback.reply).length);
+        assertNull(cache.get("icon:gone"));
     }
     private static ExecutorService rejectingExecutor() {
         return new ThreadPoolExecutor(1, 1, 0L, TimeUnit.SECONDS, new ArrayBlockingQueue<>(1)) {

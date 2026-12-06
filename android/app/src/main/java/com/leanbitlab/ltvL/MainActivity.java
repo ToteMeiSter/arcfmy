@@ -103,10 +103,15 @@ public class MainActivity extends FlutterActivity {
 
     // A backlog of artwork reads must not delay the program list. One slot per group:
     // app-list and network-stats reads must not queue behind each other or behind artwork.
-    private static final ExecutorService WATCH_NEXT_QUERIES = newWatchNextExecutor(1);
-    private static final ExecutorService WATCH_NEXT_ARTWORK = newWatchNextExecutor(2);
-    private static final ExecutorService APP_QUERIES = newWatchNextExecutor(1);
-    private static final ExecutorService NETWORK_USAGE = newWatchNextExecutor(1);
+    // APP_QUERIES needs the largest headroom: a cold start fires one banner and one icon
+    // read per installed app (AppsService pre-cache) plus one banner per on-screen tile,
+    // and the 06.12 projector run showed 27 of them rejected by a 16-slot queue inside
+    // 250 ms. Two workers halve the serial PNG drain; the queue absorbs the burst, and
+    // the Dart side still retries any residual *_busy replies.
+    private static final ExecutorService WATCH_NEXT_QUERIES = newWatchNextExecutor(1, 16);
+    private static final ExecutorService WATCH_NEXT_ARTWORK = newWatchNextExecutor(2, 16);
+    private static final ExecutorService APP_QUERIES = newWatchNextExecutor(2, 64);
+    private static final ExecutorService NETWORK_USAGE = newWatchNextExecutor(1, 16);
 
     private MethodChannel methodChannel;
     private EventChannel watchNextChanges;
@@ -121,9 +126,9 @@ public class MainActivity extends FlutterActivity {
     // (PackageManager + Drawable -> Bitmap -> PNG on every HOME return).
     private static final AppIconCache ARTWORK_CACHE = new AppIconCache(24 * 1024 * 1024);
 
-    private static ExecutorService newWatchNextExecutor(int threads) {
+    private static ExecutorService newWatchNextExecutor(int threads, int queueCapacity) {
         ThreadPoolExecutor executor = new ThreadPoolExecutor(
-                threads, threads, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(16));
+                threads, threads, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(queueCapacity));
         executor.allowCoreThreadTimeOut(true);
         return executor;
     }
