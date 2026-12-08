@@ -944,7 +944,8 @@ public class MainActivity extends FlutterActivity {
         long endTime = System.currentTimeMillis();
 
         return NetworkUsageAggregator.sumDataNetworks(
-                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime));
+                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime),
+                () -> deviceTotalDeltaForPeriod("day", TrafficStatsCheckpoints.CALENDAR_DAY));
     }
 
     private long getWeeklyWifiUsage() {
@@ -966,7 +967,8 @@ public class MainActivity extends FlutterActivity {
         long endTime = System.currentTimeMillis();
 
         return NetworkUsageAggregator.sumDataNetworks(
-                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime));
+                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime),
+                () -> deviceTotalDeltaForPeriod("week", TrafficStatsCheckpoints.CALENDAR_WEEK));
     }
 
     private long getMonthlyWifiUsage() {
@@ -988,7 +990,8 @@ public class MainActivity extends FlutterActivity {
         long endTime = System.currentTimeMillis();
 
         return NetworkUsageAggregator.sumDataNetworks(
-                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime));
+                networkType -> queryDeviceBucketBytes(networkStatsManager, networkType, startTime, endTime),
+                () -> deviceTotalDeltaForPeriod("month", TrafficStatsCheckpoints.CALENDAR_MONTH));
     }
 
     /**
@@ -1002,6 +1005,73 @@ public class MainActivity extends FlutterActivity {
         // Android 11 and older return null for network types NetworkStatsManager does not
         // support (TYPE_ETHERNET support arrived in Android 12): treat as no data.
         return bucket == null ? null : bucket.getRxBytes() + bucket.getTxBytes();
+    }
+
+    /**
+     * Checkpointed delta of the device-wide TrafficStats totals (getTotalRx/TxBytes) for
+     * a period. Covers networks NetworkStatsManager reports no data for (TYPE_ETHERNET on
+     * Android 11); the aggregator subtracts the networks already counted, so no network
+     * is counted twice and the fallback never exceeds the device total.
+     */
+    private long deviceTotalDeltaForPeriod(String periodKey,
+                                           TrafficStatsCheckpoints.PeriodStart periodStart) {
+        long current = deviceTotalBytes();
+        if (current < 0) {
+            return 0;
+        }
+        return TrafficStatsCheckpoints.deltaFor(trafficCheckpointStore(),
+                "total-" + periodKey, current, System.currentTimeMillis(), periodStart);
+    }
+
+    /**
+     * Device-wide rx+tx from the TrafficStats totals; -1 when either counter is
+     * unavailable. android.os.TrafficStats is absent from the trimmed compile classpath
+     * of this SDK image, so the public API (since API 8) is resolved reflectively.
+     */
+    private static long deviceTotalBytes() {
+        try {
+            Class<?> trafficStats = Class.forName("android.os.TrafficStats");
+            long rx = (Long) trafficStats.getMethod("getTotalRxBytes").invoke(null);
+            long tx = (Long) trafficStats.getMethod("getTotalTxBytes").invoke(null);
+            if (rx < 0 || tx < 0) {
+                return -1;
+            }
+            return rx + tx;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private TrafficStatsCheckpoints.Store trafficCheckpointStore() {
+        android.content.SharedPreferences prefs =
+                getSharedPreferences("traffic_checkpoints", MODE_PRIVATE);
+        return new TrafficStatsCheckpoints.Store() {
+            @Override
+            public long getBase(String key) {
+                return prefs.getLong(key + ".base", -1);
+            }
+
+            @Override
+            public long getBaseTime(String key) {
+                return prefs.getLong(key + ".time", 0);
+            }
+
+            @Override
+            public void putBase(String key, long base, long baseTimeMillis) {
+                prefs.edit()
+                        .putLong(key + ".base", base)
+                        .putLong(key + ".time", baseTimeMillis)
+                        .apply();
+            }
+
+            @Override
+            public void remove(String key) {
+                prefs.edit()
+                        .remove(key + ".base")
+                        .remove(key + ".time")
+                        .apply();
+            }
+        };
     }
 
     private boolean checkUsageStatsPermission() {
